@@ -1,0 +1,37 @@
+/* Styles du composant Button.
+   Fichier ".module.css" : les noms de classes sont rendus uniques par Next,
+   donc ".button" ici ne peut pas entrer en conflit avec un ".button" ailleurs. */
+
+.button {
+  display: inline-flex; /* permet de centrer le texte avec align/justify ci-dessous */
+  min-width: 15rem; /* 1rem = 16px, donc 240px minimum */
+  height: 2.75rem;
+  align-items: center; /* centre verticalement */
+  justify-content: center; /* centre horizontalement */
+  padding: 0 var(--space-6);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-family: inherit; /* les boutons n'héritent pas de la police par défaut : on force */
+  font-size: 0.875rem; /* 14px */
+  font-weight: 600;
+  cursor: pointer; /* petite main au survol */
+  transition: background-color 0.15s ease; /* changement de couleur en douceur */
+}
+
+/* Au survol, sauf si le bouton est désactivé */
+.button:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+/* Contour visible quand on navigue au clavier (touche Tab) */
+.button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6; /* grisé */
+}

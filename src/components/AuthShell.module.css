@@ -1,0 +1,100 @@
+/* Styles du composant AuthShell (cadre des pages login / register). */
+
+/* Le <main> : centre la grille au milieu de la page, avec des marges intérieures */
+.page {
+  display: flex;
+  flex: 1; /* prend toute la hauteur disponible dans <body> */
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem 1.5rem; /* haut/bas puis gauche/droite */
+}
+
+/* La grille : par défaut (mobile) une seule colonne, intro puis carte */
+.grid {
+  display: grid;
+  gap: 2.5rem;
+  width: 100%;
+  max-width: 72rem; /* ne s'étire pas au-delà de 1152px */
+}
+
+/* À partir de 1024px : deux colonnes.
+   "1fr" = l'intro prend l'espace restant ; la carte fait au plus 560px. */
+@media (min-width: 1024px) {
+  .grid {
+    grid-template-columns: 1fr minmax(0, 560px);
+    align-items: center;
+    gap: 4rem;
+  }
+}
+
+/* Colonne de gauche : lien, titre, sous-titre, image empilés */
+.intro {
+  display: flex;
+  flex-direction: column;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2); /* espace entre la flèche et "Retour" */
+  width: fit-content; /* le lien ne prend que la largeur de son texte */
+  margin-bottom: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-text);
+  text-decoration: none; /* pas de soulignement */
+}
+
+.backLink:hover {
+  color: var(--color-primary);
+}
+
+.title {
+  margin: 0; /* enlève la marge par défaut du <h1> */
+  font-size: 1.875rem; /* 30px sur mobile */
+  font-weight: 800;
+  letter-spacing: -0.025em; /* lettres légèrement resserrées, plus élégant en gros titre */
+}
+
+@media (min-width: 640px) {
+  .title {
+    font-size: 2.25rem; /* 36px sur écran plus large */
+  }
+}
+
+.subtitle {
+  max-width: 24rem; /* évite une ligne trop longue à lire */
+  margin: var(--space-2) 0 0;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+/* L'illustration est cachée sur mobile pour laisser la place au formulaire… */
+.illustration {
+  display: none;
+  width: 100%;
+  max-width: 28rem;
+  height: auto; /* garde les proportions de l'image */
+  margin-top: 1.5rem;
+}
+
+/* …et affichée à partir de 1024px */
+@media (min-width: 1024px) {
+  .illustration {
+    display: block;
+  }
+}
+
+/* Colonne de droite : la carte blanche */
+.card {
+  padding: 1.75rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+@media (min-width: 640px) {
+  .card {
+    padding: 2.25rem; /* un peu plus d'air sur grand écran */
+  }
+}
