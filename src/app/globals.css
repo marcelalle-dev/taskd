@@ -1,0 +1,63 @@
+/* ============================================================
+   globals.css : styles appliqués à TOUT le site (importé dans layout.tsx).
+   On y définit surtout des "variables CSS" (--nom: valeur) réutilisées
+   dans les autres fichiers avec var(--nom). Changer une couleur ici
+   la change partout d'un coup.
+   ============================================================ */
+
+/* :root = l'élément <html>. Les variables déclarées ici sont visibles partout. */
+:root {
+  /* Couleurs */
+  --color-background: #fafafa; /* fond de page (gris très clair) */
+  --color-text: #121826; /* texte principal (presque noir) */
+  --color-primary: #1a8fe3; /* bleu de la marque : boutons, liens, focus */
+  --color-primary-hover: #1578c2; /* bleu un peu plus foncé au survol */
+  --color-muted: #6b7280; /* texte secondaire (gris) */
+  --color-border: #d9dee5; /* bordure des champs */
+  --color-card: #ffffff; /* fond des cartes et des champs */
+  --color-success: #15803d; /* message de réussite (vert) */
+  --color-danger: #dc2626; /* erreurs (rouge) */
+
+  /* Arrondis des coins */
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* Espacements : on multiplie 4px pour rester régulier (4, 8, 12, 16…) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+
+  /* Ombre douce sous la carte blanche */
+  --shadow-card: 0 10px 40px -12px rgb(17 24 39 / 0.12);
+
+  /* Police : Montserrat (chargée dans layout.tsx), sinon la police du système */
+  --font-sans: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* box-sizing: border-box -> la largeur d'un élément inclut son padding et sa bordure.
+   Sans ça, un champ "width: 100%" + padding déborderait de son conteneur. */
+* {
+  box-sizing: border-box;
+}
+
+/* La page prend au moins toute la hauteur de la fenêtre (utile pour centrer verticalement). */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  margin: 0; /* enlève la marge blanche que le navigateur ajoute par défaut */
+  background: var(--color-background);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  /* Rend le texte un peu plus net sur Mac */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
