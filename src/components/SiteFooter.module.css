@@ -1,0 +1,92 @@
+/* Styles du pied de page */
+
+.footer {
+  margin-top: auto; /* colle le pied de page en bas, même sur une page courte */
+  padding-top: 3.5rem;
+  background: var(--color-navy);
+  color: #ffffff;
+}
+
+/* 4 colonnes : la marque un peu plus large que les 3 colonnes de liens */
+.top {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr 1fr 1fr;
+  gap: 2rem;
+  padding-bottom: 3.5rem;
+}
+
+.follow {
+  margin: 3rem 0 1rem;
+  font-size: 1rem;
+}
+
+.socials {
+  display: flex;
+  gap: 0.9rem;
+}
+
+.socials a {
+  display: inline-flex;
+  border-radius: 50%;
+  transition: transform 0.15s ease;
+}
+
+.socials a:hover {
+  transform: translateY(-2px);
+}
+
+.columnTitle {
+  margin: 0.4rem 0 2rem;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.column ul {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column a {
+  color: rgb(255 255 255 / 0.9);
+  text-decoration: none;
+}
+
+.column a:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+.copyright {
+  margin: 0;
+  padding: 1.75rem 0;
+  border-top: 1px solid rgb(255 255 255 / 0.35);
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Tablette : 2 colonnes */
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Mobile : 1 colonne */
+@media (max-width: 560px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+
+  .follow {
+    margin-top: 1.5rem;
+  }
+
+  .columnTitle {
+    margin-bottom: 1rem;
+  }
+}

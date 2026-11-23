@@ -9,7 +9,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 // Next sait télécharger une police Google et l'intégrer au site sans requête externe.
-import { Montserrat } from "next/font/google";
+import { Archivo, Montserrat } from "next/font/google";
 // Les styles globaux (couleurs, police, reset) s'appliquent à tout le site.
 import "./globals.css";
 
@@ -20,6 +20,13 @@ const montserrat = Montserrat({
   variable: "--font-montserrat",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800"],
+});
+
+// Archivo : la police des boutons et du menu sur la maquette.
+// Sans `weight`, Next charge la version "variable" qui contient toutes les graisses.
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin"],
 });
 
 // Informations affichées dans l'onglet du navigateur et lues par Google.
@@ -36,7 +43,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     // lang="fr" aide les lecteurs d'écran et les correcteurs orthographiques.
     // className={montserrat.variable} rend la variable CSS de la police disponible partout.
-    <html lang="fr" className={montserrat.variable}>
+    <html lang="fr" className={`${montserrat.variable} ${archivo.variable}`}>
       <body>{children}</body>
     </html>
   );

@@ -1,0 +1,178 @@
+/* Styles de la barre du haut */
+
+.header {
+  position: sticky; /* reste collée en haut quand on fait défiler la page */
+  top: 0;
+  z-index: 20;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(8px); /* léger flou derrière la barre */
+  border-bottom: 1px solid var(--color-line);
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  gap: 2.75rem;
+  min-height: 5.5rem;
+}
+
+/* Contient le menu + les boutons. Sur grand écran : sur une ligne. */
+.collapsible {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+}
+
+.hidden {
+  visibility: hidden;
+}
+
+.nav {
+  display: flex;
+  gap: 2.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none; /* enlève les puces de la liste */
+}
+
+.link {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--color-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.link:hover,
+.active {
+  color: var(--color-primary);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.iconButton {
+  display: inline-flex;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+}
+
+.iconButton:hover {
+  color: var(--color-primary);
+}
+
+.account {
+  position: relative; /* le menu déroulant se place par rapport à ce bloc */
+}
+
+.avatar {
+  display: grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: #c9c9c9;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.875rem;
+}
+
+.dropdown {
+  position: absolute;
+  top: calc(100% + 0.75rem);
+  right: 0;
+  width: 15rem;
+  padding: 1rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  box-shadow: var(--shadow-card);
+}
+
+.userName {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.userEmail {
+  margin: 0.125rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+  overflow-wrap: anywhere; /* coupe les emails trop longs */
+}
+
+.logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.burger {
+  display: none;
+  margin-left: auto;
+  padding: 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+}
+
+/* --- Écrans moyens : on resserre --- */
+@media (max-width: 1100px) {
+  .inner,
+  .nav {
+    gap: 1.5rem;
+  }
+}
+
+/* --- Petits écrans : le menu devient un panneau qui s'ouvre sous la barre --- */
+@media (max-width: 900px) {
+  .burger {
+    display: inline-flex;
+  }
+
+  .collapsible {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    display: none; /* fermé par défaut */
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem var(--gutter) 1.5rem;
+    background: #ffffff;
+    border-bottom: 1px solid var(--color-line);
+    box-shadow: 0 12px 24px -16px rgb(0 0 0 / 0.2);
+  }
+
+  .open {
+    display: flex;
+  }
+
+  .nav {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .actions {
+    flex-wrap: wrap;
+  }
+
+  .dropdown {
+    left: 0;
+    right: auto;
+  }
+}
