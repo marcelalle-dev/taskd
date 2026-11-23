@@ -1,0 +1,77 @@
+/* Styles des onglets d'étapes */
+
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  padding-bottom: 0.6rem;
+  border-bottom: 3px solid var(--color-line); /* le trait sous chaque onglet */
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.button:disabled {
+  cursor: default;
+}
+
+/* Petite case carrée devant le nom */
+.box {
+  display: grid;
+  width: 1.5rem;
+  height: 1.5rem;
+  place-items: center;
+  border-radius: 5px;
+  color: #ffffff;
+}
+
+.done {
+  border-color: var(--color-check);
+  color: var(--color-check);
+}
+
+.done .box {
+  background: var(--color-check);
+}
+
+.done .button:hover {
+  text-decoration: underline;
+}
+
+.current {
+  border-color: #b5deb6;
+  color: #9dd19e;
+}
+
+.current .box {
+  background: #b5deb6;
+}
+
+.upcoming {
+  color: #d4d4d4;
+}
+
+@media (max-width: 640px) {
+  .stepper {
+    gap: 0.5rem 1.25rem;
+  }
+
+  .button {
+    font-size: 1rem;
+  }
+}

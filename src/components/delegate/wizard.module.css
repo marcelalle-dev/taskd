@@ -1,0 +1,462 @@
+/* Styles de l'assistant de création de tâche (les 4 étapes) */
+
+.page {
+  padding-top: 3.5rem;
+  padding-bottom: 5rem;
+}
+
+.status {
+  padding: 6rem var(--gutter);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.link {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.offerName {
+  margin: 0 0 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.title {
+  max-width: 40rem;
+  margin: 0 0 3rem;
+  font-size: clamp(1.75rem, 3.4vw, 2.6rem);
+  font-weight: 800;
+}
+
+/* Le grand cadre blanc : partie gauche + partie droite */
+.panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-top: 4rem;
+  min-height: 36rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.left {
+  display: flex;
+  flex-direction: column;
+  padding: 2.5rem;
+}
+
+/* Variante de la partie gauche : simple zone de formulaire */
+.leftCard {
+  border-right: 1px solid var(--color-line);
+}
+
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 3rem 2.5rem 3rem 5rem;
+}
+
+.navArea {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: auto; /* pousse les boutons tout en bas de la colonne */
+  padding-top: 2rem;
+}
+
+.nav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.subheading {
+  margin: 0;
+  padding: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.empty {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* ---------- Étape 1 : description ---------- */
+.taskForm {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.summary {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+}
+
+.summary div {
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.summary dt {
+  color: var(--color-muted);
+  font-size: 0.8rem;
+}
+
+.summary dd {
+  margin: 0.25rem 0 0;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+/* ---------- Étape 2 : pièces jointes ---------- */
+.dropzone {
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed #c4c4c4;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
+  background: #fffefa;
+  text-align: center;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+/* Quand un fichier survole la zone */
+.dragging {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.dropTitle {
+  max-width: 22rem;
+  margin: 0;
+  color: var(--color-heading);
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.dropFormats {
+  margin: 1.25rem 0 0;
+  font-size: 1.1rem;
+}
+
+/* "—— OU ——" : un texte avec un trait de chaque côté */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 24rem;
+  margin: 2.5rem 0;
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #b0b0b0;
+}
+
+.addFile {
+  max-width: 24rem;
+}
+
+.rejected {
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+.fileList {
+  display: grid;
+  gap: 1rem;
+  max-height: 30rem;
+  margin: 0;
+  padding: 0 0.5rem 0 0;
+  list-style: none;
+  overflow-y: auto; /* la liste défile si elle est trop longue */
+}
+
+.fileCard {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.25rem;
+  border-radius: var(--radius-lg);
+  background: var(--color-background);
+}
+
+.thumb {
+  flex-shrink: 0;
+  width: 6rem;
+  height: 6rem;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.thumbDoc {
+  display: grid;
+  place-items: center;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.fileInfo {
+  flex: 1;
+  min-width: 0; /* permet de couper les noms trop longs */
+  padding-right: 2rem;
+}
+
+.fileName {
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-heading);
+  font-weight: 700;
+  text-overflow: ellipsis; /* "très-long-nom-de-fi…" */
+  white-space: nowrap;
+}
+
+.fileSize {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted);
+}
+
+.fileError {
+  margin: 0.75rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+/* Barre de progression : un rail gris, une barre bleue dedans */
+.progress {
+  height: 5px;
+  margin-top: 1.1rem;
+  border-radius: 3px;
+  background: #efefef;
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--color-primary);
+  transition: width 0.15s linear;
+}
+
+.remove {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+}
+
+/* ---------- Étape 3 : compétences ---------- */
+.inlineForm {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: 999px; /* forme de pilule */
+  background: #ffffff;
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+button.chip:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.chipSelected {
+  border-color: transparent;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.chipSelected button {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* ---------- Étape 4 : tests ---------- */
+.questionForm {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.questionForm > div {
+  width: 100%;
+}
+
+.answers {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.answers legend {
+  margin-bottom: 0.6rem;
+}
+
+.answerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.answerRow input[type="radio"] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--color-check); /* couleur du bouton radio coché */
+}
+
+.answerInput {
+  flex: 1;
+  height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+
+.answerInput:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgb(26 143 227 / 0.4);
+}
+
+.questionList {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.questionList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.questionPrompt {
+  margin: 0;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.questionAnswer {
+  margin: 0.3rem 0 0;
+  color: var(--color-check);
+  font-size: 0.85rem;
+}
+
+.iconDanger {
+  flex-shrink: 0;
+  align-self: flex-start;
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-danger);
+}
+
+/* ---------- Tablette et mobile : les deux parties s'empilent ---------- */
+@media (max-width: 960px) {
+  .panel {
+    grid-template-columns: 1fr;
+    margin-top: 2rem;
+  }
+
+  .leftCard {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .dropzone {
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+
+  .right {
+    padding: 2rem 2.5rem 2.5rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .left,
+  .right {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .dropTitle {
+    font-size: 1.3rem;
+  }
+
+  .fileCard {
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .thumb {
+    width: 4rem;
+    height: 4rem;
+  }
+
+  .nav,
+  .inlineForm {
+    grid-template-columns: 1fr;
+  }
+}
