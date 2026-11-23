@@ -1,0 +1,27 @@
+/* Styles de l'anneau de progression */
+
+.ring {
+  position: relative; /* le texte central se place par rapport à l'anneau */
+  display: inline-grid;
+  flex-shrink: 0;
+}
+
+/* Le texte "65% quiz" posé au centre */
+.center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  line-height: 1.1;
+}
+
+.center strong {
+  color: var(--color-navy);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.center span {
+  font-size: 1.1rem;
+}

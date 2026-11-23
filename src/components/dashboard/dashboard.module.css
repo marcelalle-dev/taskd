@@ -1,0 +1,286 @@
+/* Styles communs aux pages de l'espace connecté (/dashboard/...) et à /tasks */
+
+.page {
+  padding-top: 3rem;
+  padding-bottom: 5rem;
+}
+
+/* En-tête de page : titre + sous-titre à gauche, bouton à droite */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin-bottom: 2.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+  font-weight: 800;
+}
+
+.lead {
+  margin: 0.5rem 0 0;
+  color: var(--color-muted);
+}
+
+.message {
+  padding: 3rem 0;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.error {
+  color: var(--color-danger);
+}
+
+/* Bloc "rien à afficher" avec un bouton */
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 1.25rem;
+  padding: 4rem 1.5rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.empty p {
+  max-width: 28rem;
+  margin: 0;
+}
+
+/* Champ de recherche avec la loupe à gauche */
+.search {
+  position: relative;
+  width: min(100%, 26rem);
+}
+
+.search svg {
+  position: absolute;
+  top: 50%;
+  left: 1rem;
+  color: var(--color-muted);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search input {
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 1rem 0 2.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  font-size: 0.9rem;
+}
+
+.search input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px rgb(26 143 227 / 0.4);
+}
+
+/* Liste de cartes */
+.list {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  padding: 1.75rem 2rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.cardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.25rem;
+  margin: 0.4rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.description {
+  margin: 1rem 0 0;
+  font-size: 0.92rem;
+}
+
+/* Sous-liste des tâches d'une offre */
+.taskList {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taskRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  font-size: 0.9rem;
+}
+
+.taskRow strong {
+  color: var(--color-heading);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* Pastille de statut (ouverte / en cours / terminée / candidature envoyée) */
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badgeOpen {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.badgeProgress {
+  background: var(--color-yellow-soft);
+  color: #b07d00;
+}
+
+.badgeDone {
+  background: var(--color-green-soft);
+  color: #2e8b3c;
+}
+
+.badgeRejected {
+  background: #fdecea;
+  color: var(--color-danger);
+}
+
+/* Grille de cartes postulants */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.applicant {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.applicant:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.applicantHead {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.applicantName {
+  margin: 0;
+  color: var(--color-heading);
+  font-weight: 700;
+}
+
+.applicantHeadline {
+  margin: 0.2rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+.applicantStats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1.25rem;
+  font-size: 0.85rem;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.rating svg {
+  color: var(--color-star);
+}
+
+.applicant .tags {
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 1.25rem;
+  }
+}
