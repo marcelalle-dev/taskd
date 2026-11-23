@@ -1,0 +1,396 @@
+/* Styles du profil postulant */
+
+.page {
+  max-width: calc(68rem + 2 * var(--gutter));
+  padding-top: 2.5rem;
+  padding-bottom: 5rem;
+}
+
+.message {
+  padding: 6rem var(--gutter);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 1.75rem 1rem;
+  color: var(--color-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--color-primary);
+}
+
+/* ---------- Carte d'identité ---------- */
+.identity {
+  padding: 3rem 2.75rem 2.5rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.identityTop {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.5rem;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 8.75rem;
+  height: 8.75rem;
+  border: 3px solid #e3e3e3;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.identityText {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.5rem;
+}
+
+.name {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 1.9rem;
+  font-weight: 700;
+}
+
+/* Le prénom est en graisse normale, le nom en gras */
+.name span {
+  font-weight: 400;
+}
+
+.contact {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.contact svg {
+  flex-shrink: 0;
+  color: var(--color-primary);
+}
+
+.contact a {
+  text-decoration: none;
+}
+
+.contact a:hover {
+  color: var(--color-primary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.actionError {
+  margin: 0.75rem 0 0;
+  color: var(--color-danger);
+  font-size: 0.85rem;
+}
+
+/* Les 3 compteurs colorés */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  max-width: 54rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.75rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-size: 1.1rem;
+  line-height: 1.15;
+}
+
+.stat strong {
+  display: block;
+  color: var(--color-navy);
+  font-size: 2rem;
+  font-weight: 800;
+}
+
+.statIcon {
+  display: grid;
+  flex-shrink: 0;
+  width: 3.5rem;
+  height: 3.5rem;
+  place-items: center;
+  border-radius: 50%;
+  color: #ffffff;
+}
+
+.statGreen {
+  background: var(--color-green-soft);
+}
+
+.statGreen .statIcon {
+  background: var(--color-green-icon);
+}
+
+.statYellow {
+  background: var(--color-yellow-soft);
+}
+
+.statYellow .statIcon {
+  background: var(--color-yellow-icon);
+}
+
+.statOrange {
+  background: var(--color-orange-soft);
+}
+
+.statOrange .statIcon {
+  background: var(--color-orange-icon);
+}
+
+/* ---------- Les deux colonnes du bas ---------- */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 3rem;
+  margin-top: 2rem;
+}
+
+.panel {
+  padding: 1.75rem 2.25rem 2.5rem;
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid #d0d0d0;
+}
+
+.panelTitle {
+  margin: 0;
+  color: var(--color-navy);
+  font-size: 1.45rem;
+  font-weight: 700;
+}
+
+.reviewCount {
+  font-size: 0.85rem;
+}
+
+.average {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-star);
+}
+
+.average span {
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  background: var(--color-yellow-soft);
+  color: var(--color-navy);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+/* Zone qui défile, avec la fine barre grise de la maquette */
+.scroll {
+  max-height: 34rem;
+  margin: 1.25rem 0 0;
+  padding: 0 1rem 0 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #bdbdbd transparent;
+}
+
+.reviews {
+  display: grid;
+  gap: 1.75rem;
+  list-style: none;
+}
+
+.review {
+  display: flex;
+  gap: 1rem;
+}
+
+.reviewAvatar {
+  flex-shrink: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reviewAuthor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.reviewAuthor strong {
+  color: var(--color-navy);
+}
+
+/* Le petit trait vertical entre le nom et la fonction */
+.reviewAuthor span {
+  padding-left: 0.6rem;
+  border-left: 1.5px solid var(--color-navy);
+  font-size: 0.9rem;
+}
+
+.reviewMeta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+
+.reviewText {
+  margin: 0.75rem 0 0;
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.portfolioHead {
+  justify-content: space-between;
+  padding-top: 0.5rem;
+}
+
+.cvButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 2.5rem;
+  border: 1.5px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-family: var(--font-ui);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+a.cvButton:hover {
+  background: var(--color-primary-soft);
+}
+
+.cvDisabled {
+  border-color: var(--color-border);
+  color: var(--color-faint);
+  cursor: not-allowed;
+}
+
+.timelineBlock + .timelineBlock {
+  margin-top: 2.5rem;
+}
+
+.timelineTitle {
+  margin: 0 0 1.25rem;
+  color: var(--color-primary);
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+/* Trait vertical à gauche de la liste */
+.timeline {
+  display: grid;
+  gap: 1.75rem;
+  margin: 0;
+  padding: 0 0 0 1.1rem;
+  border-left: 1.5px solid var(--color-navy);
+  list-style: none;
+}
+
+.timeline p {
+  margin: 0;
+}
+
+.timelinePlace {
+  color: var(--color-navy);
+  font-weight: 700;
+}
+
+.timelineRole {
+  margin-top: 0.3rem !important;
+  font-size: 0.85rem;
+}
+
+.timelinePeriod {
+  margin-top: 0.3rem !important;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+/* ---------- Tablette et mobile ---------- */
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  .identityTop {
+    flex-wrap: wrap;
+  }
+
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .identity,
+  .panel {
+    padding: 1.5rem 1.25rem;
+  }
+
+  .back {
+    margin-left: 0;
+  }
+
+  .avatar {
+    width: 6rem;
+    height: 6rem;
+  }
+
+  .name {
+    font-size: 1.5rem;
+  }
+
+  .actions > * {
+    width: 100%;
+  }
+}
