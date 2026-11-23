@@ -1,0 +1,73 @@
+/* Styles des fenêtres modales */
+
+.dialog {
+  width: min(34rem, calc(100% - 2rem)); /* 544px max, avec 16px de marge sur mobile */
+  max-height: calc(100% - 2rem);
+  padding: 0;
+  border: 0;
+  border-radius: 1.5rem;
+  background: transparent;
+}
+
+/* ::backdrop = le fond grisé derrière la fenêtre (fourni par <dialog>) */
+.dialog::backdrop {
+  background: rgb(0 16 41 / 0.45);
+  backdrop-filter: blur(2px);
+}
+
+/* Petite animation d'apparition */
+.dialog[open] {
+  animation: pop 0.18s ease-out;
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.card {
+  padding: 2.5rem 2.5rem 2.75rem;
+  border-radius: 1.5rem;
+  background: #ffffff;
+  text-align: center;
+}
+
+.illustration {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.75rem;
+}
+
+.title {
+  margin: 0;
+  color: #000000;
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+.text {
+  margin: 0.75rem auto 0;
+  max-width: 26rem;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+  line-height: 1.45;
+}
+
+.actions {
+  display: grid;
+  gap: 0.9rem;
+  margin: 2.25rem auto 0;
+  max-width: 24rem;
+}
+
+@media (max-width: 560px) {
+  .card {
+    padding: 1.75rem 1.25rem 2rem;
+  }
+
+  .title {
+    font-size: 1.75rem;
+  }
+}
