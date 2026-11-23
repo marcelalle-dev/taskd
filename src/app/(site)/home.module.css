@@ -1,0 +1,297 @@
+/* Styles de la page d'accueil, section par section */
+
+/* ---------- 1. Bandeau d'accueil ---------- */
+.hero {
+  position: relative; /* l'image en "fill" se place par rapport à ce bloc */
+  display: flex;
+  align-items: center;
+  min-height: 34rem;
+  margin-top: 2rem;
+  overflow: hidden; /* coupe l'image aux coins arrondis */
+  border-radius: var(--radius-md);
+}
+
+.heroImage {
+  object-fit: cover; /* l'image couvre tout le bloc sans être déformée */
+}
+
+/* Voile sombre à gauche pour que le texte blanc reste lisible */
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 16 41 / 0.72) 0%, rgb(0 16 41 / 0.35) 55%, rgb(0 16 41 / 0.1) 100%);
+}
+
+.heroContent {
+  position: relative;
+  z-index: 1; /* au-dessus du voile */
+  max-width: 36rem;
+  padding: 3rem;
+  color: #ffffff;
+}
+
+.heroTitle {
+  color: #ffffff;
+  font-size: clamp(2rem, 4vw, 2.6rem); /* entre 32px et 42px selon la largeur d'écran */
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.heroLead {
+  margin: 0.75rem 0 0;
+  font-size: 1.1rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap; /* les boutons passent l'un sous l'autre si l'écran est étroit */
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+}
+
+/* ---------- 2. Partenaires ---------- */
+.partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 2.5rem;
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+
+.partnersLabel {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.partnerList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.partnerLogo {
+  width: auto;
+  height: 2.6rem; /* tous les logos à la même hauteur */
+  object-fit: contain;
+}
+
+/* ---------- 3. Pourquoi TaskD ---------- */
+.why {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2rem;
+  padding-top: 3rem;
+  padding-bottom: 4rem;
+}
+
+.whyCard {
+  padding: 3rem;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #e8f4fd 0%, #ffffff 100%);
+}
+
+.sectionTitle {
+  font-size: clamp(1.6rem, 2.6vw, 2rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.benefits {
+  display: grid;
+  gap: 2rem;
+  margin: 3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.benefit {
+  display: flex;
+  gap: 1.25rem;
+}
+
+.benefitIcon {
+  display: grid;
+  flex-shrink: 0; /* la pastille ne rétrécit jamais */
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border-radius: 6px;
+  color: #ffffff;
+}
+
+.benefitTitle {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.benefitText {
+  margin: 0.35rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.9rem;
+}
+
+.whyImage {
+  justify-self: center;
+  width: 100%;
+  max-width: 30rem;
+  height: auto;
+}
+
+/* ---------- 4. Bannière ---------- */
+.banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 22rem;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.bannerImage {
+  object-fit: cover;
+}
+
+/* Dégradé bleu nuit, comme sur la maquette */
+.banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 16 41 / 0.95) 0%, rgb(0 51 102 / 0.75) 50%, rgb(0 102 170 / 0.35) 100%);
+}
+
+.bannerContent {
+  position: relative;
+  z-index: 1;
+  max-width: 34rem;
+  padding: 3rem;
+}
+
+.bannerTitle {
+  color: #ffffff;
+  font-size: clamp(1.75rem, 3.4vw, 2.4rem);
+  font-weight: 800;
+}
+
+.bannerButton {
+  margin-top: 2rem;
+  min-width: 20rem;
+}
+
+/* ---------- 5. Professionnels ---------- */
+.pro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4rem;
+  padding-top: 5rem;
+  padding-bottom: 3rem;
+}
+
+.proImage {
+  width: 100%;
+  height: auto;
+  /* coin bas-droit très arrondi, comme sur la maquette */
+  border-radius: var(--radius-md) var(--radius-md) 6rem var(--radius-md);
+}
+
+.proLead {
+  margin: 1.25rem 0 0;
+  color: var(--color-muted);
+}
+
+.checklist {
+  display: grid;
+  gap: 1.25rem;
+  margin: 2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.check {
+  flex-shrink: 0;
+  color: var(--color-check);
+}
+
+/* ---------- 6. Défis ---------- */
+.challenge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2.5rem 3rem;
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+}
+
+.challengeTitle {
+  max-width: 28rem;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+/* ---------- 7. Témoignages ---------- */
+.testimonials {
+  padding-top: 5rem;
+  padding-bottom: 6rem;
+}
+
+/* ---------- Tablette et mobile ---------- */
+@media (max-width: 900px) {
+  .why,
+  .pro {
+    grid-template-columns: 1fr; /* une seule colonne */
+    gap: 2rem;
+  }
+
+  .whyImage {
+    max-width: 20rem;
+  }
+
+  .pro {
+    padding-top: 3rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero {
+    min-height: 28rem;
+    margin-top: 1rem;
+  }
+
+  .heroContent,
+  .bannerContent,
+  .whyCard {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .bannerButton {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .challenge {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .partnerLogo {
+    height: 2rem;
+  }
+}

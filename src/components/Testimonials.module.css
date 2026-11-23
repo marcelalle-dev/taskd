@@ -1,0 +1,103 @@
+/* Styles du carrousel de témoignages */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  font-weight: 700;
+}
+
+.arrows {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.arrows button {
+  display: grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  place-items: center;
+  border: 1.5px solid var(--color-text);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text);
+}
+
+.arrows button:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* La rangée de cartes : défilement horizontal, une carte "s'aimante" au bord */
+.track {
+  display: flex;
+  gap: 1.5rem;
+  margin: 0;
+  padding: 0 0 0.5rem;
+  list-style: none;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none; /* cache la barre de défilement (Firefox) */
+}
+
+.track::-webkit-scrollbar {
+  display: none; /* cache la barre de défilement (Chrome, Safari) */
+}
+
+.card {
+  display: flex;
+  flex: 0 0 min(34rem, 88%); /* largeur fixe de la carte, 88% sur mobile */
+  gap: 1.5rem;
+  padding: 0.6rem;
+  border-radius: var(--radius-lg);
+  background: #f2f2f2;
+  scroll-snap-align: start;
+}
+
+.photo {
+  flex-shrink: 0;
+  width: 10rem;
+  height: 10rem;
+  border-radius: var(--radius-lg);
+  object-fit: cover;
+}
+
+.name {
+  margin: 1rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-heading);
+}
+
+.role {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+
+.text {
+  margin: 1.25rem 0 0;
+  color: var(--color-muted);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 560px) {
+  .card {
+    flex-direction: column;
+  }
+
+  .photo {
+    width: 100%;
+    height: 12rem;
+  }
+
+  .name {
+    margin-top: 0;
+  }
+}
