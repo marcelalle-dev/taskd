@@ -31,12 +31,43 @@
   margin-top: var(--space-2);
 }
 
-/* "Formulaire valide…" après un envoi réussi */
-.status {
+/* Erreur renvoyée par le serveur (ex. "Un compte existe déjà avec cet email.") */
+.serverError {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   font-weight: 500;
-  color: var(--color-success);
+  color: var(--color-danger);
+}
+
+/* Choix du type de compte, en haut du formulaire d'inscription */
+.roleSwitch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.roleOption {
+  padding: var(--space-2) var(--space-3);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  color: var(--color-muted);
+}
+
+.roleOption:hover {
+  color: var(--color-text);
+}
+
+/* L'option choisie : fond blanc et texte bleu */
+.roleActive {
+  background: #ffffff;
+  color: var(--color-primary);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.08);
 }
 
 /* "Pas encore inscrit ?" / "Déjà inscrit ?" */

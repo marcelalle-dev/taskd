@@ -2,27 +2,28 @@
    Fichier ".module.css" : les noms de classes sont rendus uniques par Next,
    donc ".button" ici ne peut pas entrer en conflit avec un ".button" ailleurs. */
 
+/* Base commune à tous les boutons */
 .button {
   display: inline-flex; /* permet de centrer le texte avec align/justify ci-dessous */
   min-width: 15rem; /* 1rem = 16px, donc 240px minimum */
   height: 2.75rem;
   align-items: center; /* centre verticalement */
   justify-content: center; /* centre horizontalement */
+  gap: var(--space-2);
   padding: 0 var(--space-6);
-  border: none;
+  border: 1.5px solid transparent; /* bordure invisible : même taille pour tous les styles */
   border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #ffffff;
-  font-family: inherit; /* les boutons n'héritent pas de la police par défaut : on force */
-  font-size: 0.875rem; /* 14px */
-  font-weight: 600;
+  font-family: var(--font-ui); /* les boutons n'héritent pas de la police par défaut : on force */
+  font-size: 0.9375rem; /* 15px */
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none; /* utile pour ButtonLink (un lien) */
+  white-space: nowrap; /* le texte ne passe jamais à la ligne */
   cursor: pointer; /* petite main au survol */
-  transition: background-color 0.15s ease; /* changement de couleur en douceur */
-}
-
-/* Au survol, sauf si le bouton est désactivé */
-.button:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease; /* changements de couleur en douceur */
 }
 
 /* Contour visible quand on navigue au clavier (touche Tab) */
@@ -34,4 +35,68 @@
 .button:disabled {
   cursor: not-allowed;
   opacity: 0.6; /* grisé */
+}
+
+/* --- Les variantes de couleur --- */
+
+.primary {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Au survol, sauf si le bouton est désactivé */
+.primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.secondary {
+  background: var(--color-petrol);
+  color: #ffffff;
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--color-petrol-hover);
+}
+
+.outline {
+  border-color: var(--color-primary);
+  background: #ffffff;
+  color: var(--color-primary);
+}
+
+.outline:hover:not(:disabled) {
+  background: var(--color-primary-soft);
+}
+
+.ghost {
+  border-color: var(--color-text);
+  background: transparent;
+  color: var(--color-text);
+}
+
+.ghost:hover:not(:disabled) {
+  background: rgb(0 0 0 / 0.04);
+}
+
+.ghostLight {
+  border-color: rgb(255 255 255 / 0.85);
+  background: transparent;
+  color: #ffffff;
+}
+
+.ghostLight:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+/* --- Les options de taille --- */
+
+.small {
+  min-width: 0; /* pas de largeur minimale pour les petits boutons */
+  height: 2.5rem;
+  padding: 0 var(--space-5);
+}
+
+.fullWidth {
+  width: 100%;
+  min-width: 0;
 }

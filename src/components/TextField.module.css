@@ -54,3 +54,12 @@
   font-weight: 500;
   color: var(--color-danger);
 }
+
+/* Réglages du champ multiligne (TextAreaField) */
+.textarea {
+  height: auto;
+  min-height: 9rem;
+  padding: var(--space-3) var(--space-4);
+  line-height: 1.5;
+  resize: vertical; /* on peut l'agrandir vers le bas, pas sur les côtés */
+}
