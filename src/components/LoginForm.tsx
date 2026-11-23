@@ -9,25 +9,36 @@
 // ============================================================
 
 import Link from "next/link";
+// useRouter : permet de changer de page depuis le code (après la connexion).
+import { useRouter } from "next/navigation";
 // useState : permet à un composant de "se souvenir" d'une valeur et de se
 // réafficher quand elle change. ChangeEvent / FormEvent : types des événements.
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { api, errorMessage } from "@/lib/api";
+import { safeRedirect } from "@/lib/format";
+import { setSession } from "@/lib/session";
 import { validateLogin, type LoginErrors, type LoginValues } from "@/lib/validation";
 // Les styles sont partagés avec RegisterForm (même fichier CSS).
 import styles from "./Form.module.css";
 
-export function LoginForm() {
-  // --- Les 3 "états" du formulaire -------------------------------------
+// redirectTo : la page à ouvrir après la connexion (ex. "/delegate"),
+// transmise par la page /login quand on y a été renvoyé.
+export function LoginForm({ redirectTo }: { redirectTo?: string }) {
+  const router = useRouter();
+
+  // --- Les "états" du formulaire -----------------------------------------
   // useState(valeurInitiale) renvoie [valeurActuelle, fonctionPourLaChanger].
 
   // 1. Ce que l'utilisateur a tapé dans chaque champ.
   const [values, setValues] = useState<LoginValues>({ identifier: "", password: "" });
   // 2. Les messages d'erreur à afficher sous les champs (vide au départ).
   const [errors, setErrors] = useState<LoginErrors>({});
-  // 3. Devient true quand le formulaire a été envoyé sans erreur.
-  const [submitted, setSubmitted] = useState(false);
+  // 3. true pendant l'attente de la réponse du serveur (bouton désactivé).
+  const [loading, setLoading] = useState(false);
+  // 4. Erreur renvoyée par le serveur (ex. "mot de passe incorrect").
+  const [serverError, setServerError] = useState<string | null>(null);
 
   // --- Appelé à CHAQUE frappe dans n'importe quel champ ------------------
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -35,23 +46,32 @@ export function LoginForm() {
     // ou "password") et sa nouvelle valeur.
     const { name, value } = event.target;
     // { ...values } recopie l'objet, puis [name]: value remplace UN champ.
-    // Si name vaut "password", c'est comme écrire { ...values, password: value }.
     setValues({ ...values, [name]: value });
     // On efface l'erreur du champ qu'on vient de modifier (les autres restent).
     setErrors({ ...errors, [name]: undefined });
   }
 
   // --- Appelé quand on clique sur le bouton ou qu'on appuie sur Entrée ---
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // `async` : la fonction attend la réponse du serveur avec `await`.
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     // Par défaut, un formulaire HTML recharge la page : on l'en empêche.
     event.preventDefault();
-    // On vérifie les valeurs et on affiche les erreurs trouvées.
     const newErrors = validateLogin(values);
     setErrors(newErrors);
-    // Object.keys(obj) = liste des clés de l'objet. 0 clé = aucune erreur.
-    if (Object.keys(newErrors).length === 0) {
-      setSubmitted(true);
-      // Plus tard : envoyer `values` à l'API ici.
+    // Object.keys(obj) = liste des clés de l'objet. Au moins 1 clé = au moins 1 erreur.
+    if (Object.keys(newErrors).length > 0) return;
+
+    setLoading(true);
+    setServerError(null);
+    try {
+      const session = await api.login(values.identifier, values.password);
+      setSession(session); // la barre du haut se met à jour toute seule
+      // Page par défaut selon le type de compte, sauf si une page était demandée.
+      const home = session.user.role === "client" ? "/dashboard/offers" : "/tasks";
+      router.push(safeRedirect(redirectTo, home));
+    } catch (error) {
+      setServerError(errorMessage(error));
+      setLoading(false);
     }
   }
 
@@ -81,12 +101,14 @@ export function LoginForm() {
 
       <div className={styles.actions}>
         {/* type="submit" : cliquer déclenche l'événement onSubmit du <form>. */}
-        <Button type="submit">Se connecter</Button>
+        <Button type="submit" disabled={loading}>
+          {loading ? "Connexion…" : "Se connecter"}
+        </Button>
 
-        {/* Affiché seulement après un envoi réussi. role="status" : annoncé aux lecteurs d'écran. */}
-        {submitted && (
-          <p role="status" className={styles.status}>
-            Formulaire valide. La connexion sera branchée à l&apos;API ensuite.
+        {/* role="alert" : le message est lu immédiatement par les lecteurs d'écran. */}
+        {serverError && (
+          <p role="alert" className={styles.serverError}>
+            {serverError}
           </p>
         )}
 

@@ -1,0 +1,7 @@
+/* Message affiché pendant la vérification de la session */
+.message {
+  margin: 0;
+  padding: 6rem var(--gutter);
+  color: var(--color-muted);
+  text-align: center;
+}

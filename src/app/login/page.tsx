@@ -12,7 +12,15 @@ import { LoginForm } from "@/components/LoginForm";
 // Titre de l'onglet : grâce au template du layout, il devient "Connexion · TaskD".
 export const metadata: Metadata = { title: "Connexion" };
 
-export default function LoginPage() {
+// ?redirect=/delegate : la page à rouvrir après la connexion
+// (ajouté automatiquement quand on tente d'ouvrir une page réservée).
+// Avec Next.js 16, searchParams est une Promise : on l'attend avec `await`.
+type LoginPageProps = {
+  searchParams: Promise<{ redirect?: string }>;
+};
+
+export default async function LoginPage({ searchParams }: LoginPageProps) {
+  const { redirect } = await searchParams;
   return (
     // AuthShell dessine le cadre (titre, sous-titre, illustration, carte blanche).
     // Ce qu'on met ENTRE <AuthShell> et </AuthShell> est affiché dans la carte : ici le formulaire.
@@ -22,7 +30,7 @@ export default function LoginPage() {
       imageSrc="/illustrations/connexion.png" // fichier dans public/illustrations/
       imageAlt="Personnage assis sur un nuage avec un ordinateur portable"
     >
-      <LoginForm />
+      <LoginForm redirectTo={redirect} />
     </AuthShell>
   );
 }
