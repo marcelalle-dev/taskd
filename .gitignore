@@ -44,3 +44,6 @@ next-env.d.ts
 .c?aude/
 .cursor/
 AGENTS.md
+
+# Modèle de configuration (sans secret), versionné volontairement
+!.env.example
