@@ -176,3 +176,18 @@
     right: auto;
   }
 }
+
+/* Bouton "Passer en délégueur / collaborateur" (compte à deux rôles) */
+.switchRole {
+  display: block;
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  color: var(--color-primary);
+  cursor: pointer;
+}

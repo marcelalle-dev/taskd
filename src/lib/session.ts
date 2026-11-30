@@ -1,67 +1,96 @@
 // ============================================================
-// session.ts : garde en mémoire la personne connectée.
-// La session est rangée dans le localStorage du navigateur, pour
-// rester connecté même après un rechargement de la page.
+// session.ts : la personne connectée, gardée EN MÉMOIRE seulement.
 //
-// On expose un petit "magasin" (store) : React peut s'y abonner
-// avec useSyncExternalStore (voir auth.tsx) et se réafficher dès
-// que la session change, même depuis un autre onglet.
+// La preuve de connexion est le cookie HttpOnly `taskd_session`, que
+// le JavaScript ne peut pas lire (c'est voulu : un script malveillant
+// ne peut pas le voler). Rien n'est donc écrit dans le localStorage.
+//
+// Au chargement du site, on demande au serveur "qui suis-je ?"
+// (GET /me) : 200 -> connecté, 401 -> visiteur.
+//
+// On expose un petit "magasin" (store) auquel React s'abonne avec
+// useSyncExternalStore (voir useSession.ts).
 // ============================================================
 
-import type { Session } from "./types";
+import { api, setUnauthenticatedHandler } from "./api";
+import type { Role, User } from "./types";
 
-const STORAGE_KEY = "taskd.session";
+export type SessionState = {
+  status: "loading" | "authenticated" | "anonymous";
+  user: User | null;
+  // Rôle avec lequel l'interface s'affiche (un compte peut avoir les deux rôles).
+  activeRole: Role | null;
+};
 
-// Liste des fonctions à prévenir quand la session change.
+const LOADING: SessionState = { status: "loading", user: null, activeRole: null };
+const ANONYMOUS: SessionState = { status: "anonymous", user: null, activeRole: null };
+
+let state: SessionState = LOADING;
 const listeners = new Set<() => void>();
 
-// Le localStorage peut être bloqué (navigation privée, cookies refusés) :
-// chaque accès est protégé par try/catch pour ne jamais faire planter la page.
-function readRaw(): string | null {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
-}
-
-// On garde la dernière valeur lue pour renvoyer LE MÊME objet tant que rien
-// n'a changé (useSyncExternalStore l'exige, sinon React boucle).
-let cachedRaw: string | null = null;
-let cachedSession: Session | null = null;
-
-export function getSession(): Session | null {
-  const raw = readRaw();
-  if (raw !== cachedRaw) {
-    cachedRaw = raw;
-    try {
-      cachedSession = raw ? (JSON.parse(raw) as Session) : null;
-    } catch {
-      cachedSession = null;
-    }
-  }
-  return cachedSession;
-}
-
-export function setSession(session: Session | null) {
-  try {
-    if (session) localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
-    else localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    /* stockage indisponible : la session ne survivra pas au rechargement */
-  }
+function emit(next: SessionState) {
+  state = next;
   listeners.forEach((notify) => notify());
+}
+
+// Le contrat ne renvoie pas le rôle actif dans GET /me (seulement `roles`).
+// On garde donc le rôle choisi s'il appartient toujours au compte, sinon le premier.
+function pickRole(user: User, preferred: Role | null): Role | null {
+  if (preferred && user.roles.includes(preferred)) return preferred;
+  return user.roles[0] ?? null;
+}
+
+export function getSessionState(): SessionState {
+  return state;
+}
+
+export function getServerSessionState(): SessionState {
+  return LOADING;
+}
+
+// Appelé après une connexion / inscription réussie, ou après GET /me.
+export function setUser(user: User) {
+  emit({ status: "authenticated", user, activeRole: pickRole(user, state.activeRole) });
+}
+
+export function clearSession() {
+  emit(ANONYMOUS);
+}
+
+// Session expirée pendant la navigation (401 sur une route protégée).
+setUnauthenticatedHandler(() => {
+  if (state.status === "authenticated") clearSession();
+});
+
+// Charge la session une seule fois (même si plusieurs composants le demandent).
+let loading: Promise<void> | null = null;
+export function loadSession(): Promise<void> {
+  if (!loading) {
+    loading = api
+      .me()
+      .then(setUser)
+      .catch(() => clearSession()); // 401 (pas de session) ou serveur injoignable
+  }
+  return loading;
+}
+
+export async function logout() {
+  try {
+    await api.logout(); // invalide la session côté serveur et efface le cookie
+  } finally {
+    clearSession();
+  }
+}
+
+// Bascule de rôle pour un compte qui possède les deux (PATCH /auth/active-role).
+export async function switchRole(role: Role) {
+  await api.setActiveRole(role);
+  if (state.user) emit({ ...state, activeRole: role });
 }
 
 export function subscribe(listener: () => void) {
   listeners.add(listener);
-  // L'événement "storage" se déclenche quand un AUTRE onglet modifie le localStorage.
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === STORAGE_KEY) listener();
-  };
-  window.addEventListener("storage", onStorage);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener("storage", onStorage);
   };
 }

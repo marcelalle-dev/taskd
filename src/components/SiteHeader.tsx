@@ -3,11 +3,11 @@
 // SiteHeader.tsx : la barre du haut, présente sur toutes les pages
 // (sauf connexion / inscription).
 //
-// Elle change selon la personne :
+// Elle change selon le rôle actif :
 //  - visiteur      : Chercher / Déléguer / Pourquoi TaskD + S'inscrire / Se connecter
-//  - client        : Mes offres / Trouver un postulant / Suivi / Historiques
-//  - prestataire   : Chercher une tâche / Suivi / Historiques
-// (maquettes "MacBook Pro - 6/8" et "profil postulant").
+//  - délégueur     : Mes offres / Suivi de tâches / Historiques
+//  - collaborateur : Chercher une tâche / Mes tests / Mon profil
+// Les pastilles Messages / Notifications affichent les compteurs de GET /me.
 // ============================================================
 
 import Link from "next/link";
@@ -16,6 +16,7 @@ import { useState } from "react";
 import { ButtonLink } from "@/components/Button";
 import { BellIcon, ChatIcon, CloseIcon, LogoutIcon, MenuIcon } from "@/components/Icons";
 import { Logo } from "@/components/Logo";
+import type { Role } from "@/lib/types";
 import { useSession } from "@/lib/useSession";
 import styles from "./SiteHeader.module.css";
 
@@ -27,48 +28,61 @@ const PUBLIC_NAV: NavItem[] = [
   { href: "/#pourquoi", label: "Pourquoi TaskD" },
 ];
 
-const CLIENT_NAV: NavItem[] = [
-  { href: "/dashboard/offers", label: "Mes offres" },
-  { href: "/dashboard/applicants", label: "Trouver un postulant" },
-  { href: "/dashboard/tracking", label: "Suivi de tâches" },
-  { href: "/dashboard/history", label: "Historiques" },
-];
-
-const FREELANCER_NAV: NavItem[] = [
-  { href: "/tasks", label: "Chercher une tâche" },
-  { href: "/dashboard/tracking", label: "Suivi de tâches" },
-  { href: "/dashboard/history", label: "Historiques" },
-];
+const NAV_BY_ROLE: Record<Role, NavItem[]> = {
+  delegator: [
+    { href: "/dashboard/offers", label: "Mes offres" },
+    { href: "/dashboard/tracking", label: "Suivi de tâches" },
+    { href: "/dashboard/history", label: "Historiques" },
+  ],
+  collaborator: [
+    { href: "/tasks", label: "Chercher une tâche" },
+    { href: "/dashboard/tests", label: "Mes tests" },
+    { href: "/profile", label: "Mon profil" },
+  ],
+};
 
 export function SiteHeader() {
-  const pathname = usePathname(); // l'URL actuelle, ex. "/delegate"
+  const pathname = usePathname();
   const router = useRouter();
-  const { user, ready, logout } = useSession();
-  const [menuOpen, setMenuOpen] = useState(false); // menu mobile ouvert ?
-  const [accountOpen, setAccountOpen] = useState(false); // menu du compte ouvert ?
+  const { user, role, ready, logout, switchRole } = useSession();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
-  const nav = !user ? PUBLIC_NAV : user.role === "client" ? CLIENT_NAV : FREELANCER_NAV;
+  const nav = user && role ? NAV_BY_ROLE[role] : PUBLIC_NAV;
+  const otherRole: Role | null = user && role ? (user.roles.find((r) => r !== role) ?? null) : null;
 
-  // Un lien est "actif" si l'URL commence par son adresse (ex. /delegate/123 -> "Déléguer").
   const isActive = (href: string) => !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
 
-  function handleLogout() {
-    logout();
+  function closeMenus() {
     setAccountOpen(false);
     setMenuOpen(false);
+  }
+
+  async function handleLogout() {
+    closeMenus();
+    await logout(); // POST /auth/logout, puis session vidée même si l'appel échoue
     router.push("/");
   }
 
-  // Initiales affichées dans la pastille du compte : "Jim HESSANON" -> "JH"
-  const initials = user ? `${user.firstName.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase() || "?" : "";
+  async function handleSwitch(next: Role) {
+    closeMenus();
+    try {
+      await switchRole(next); // PATCH /auth/active-role
+      router.push(next === "delegator" ? "/dashboard/offers" : "/tasks");
+    } catch {
+      /* ROLE_NOT_OWNED : le bouton n'est proposé que pour un rôle possédé */
+    }
+  }
+
+  const initials = user ? `${user.first_name.charAt(0)}${user.last_name.charAt(0)}`.toUpperCase() || "?" : "";
+  const unreadMessages = user?.unread_messages ?? 0;
+  const unreadNotifications = user?.unread_notifications ?? 0;
 
   return (
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
         <Logo />
 
-        {/* Tant que `ready` est faux, on ne sait pas encore qui est connecté :
-            on masque menu et boutons pour éviter qu'ils "clignotent". */}
         <div className={`${styles.collapsible} ${menuOpen ? styles.open : ""} ${ready ? "" : styles.hidden}`}>
           <nav aria-label="Navigation principale">
             <ul className={styles.nav}>
@@ -77,7 +91,6 @@ export function SiteHeader() {
                   <Link
                     href={item.href}
                     className={isActive(item.href) ? `${styles.link} ${styles.active}` : styles.link}
-                    // aria-current indique la page en cours aux lecteurs d'écran
                     aria-current={isActive(item.href) ? "page" : undefined}
                     onClick={() => setMenuOpen(false)}
                   >
@@ -99,12 +112,15 @@ export function SiteHeader() {
             </div>
           ) : (
             <div className={styles.actions}>
-              <button type="button" className={styles.iconButton} aria-label="Messages">
+              {/* Messagerie et notifications : pas encore de route dans le contrat. */}
+              <span className={styles.iconButton} title={`${unreadMessages} message(s) non lu(s)`}>
                 <ChatIcon />
-              </button>
-              <button type="button" className={styles.iconButton} aria-label="Notifications">
+                <span className="sr-only">{unreadMessages} message(s) non lu(s)</span>
+              </span>
+              <span className={styles.iconButton} title={`${unreadNotifications} notification(s) non lue(s)`}>
                 <BellIcon />
-              </button>
+                <span className="sr-only">{unreadNotifications} notification(s) non lue(s)</span>
+              </span>
               <div className={styles.account}>
                 <button
                   type="button"
@@ -118,9 +134,14 @@ export function SiteHeader() {
                 {accountOpen && (
                   <div className={styles.dropdown}>
                     <p className={styles.userName}>
-                      {user.firstName} {user.lastName}
+                      {user.first_name} {user.last_name}
                     </p>
                     <p className={styles.userEmail}>{user.email}</p>
+                    {otherRole && (
+                      <button type="button" className={styles.switchRole} onClick={() => handleSwitch(otherRole)}>
+                        Passer en {otherRole === "delegator" ? "délégueur" : "collaborateur"}
+                      </button>
+                    )}
                     <button type="button" className={styles.logout} onClick={handleLogout}>
                       <LogoutIcon size={18} /> Se déconnecter
                     </button>
@@ -131,7 +152,6 @@ export function SiteHeader() {
           )}
         </div>
 
-        {/* Bouton "hamburger", visible seulement sur petit écran */}
         <button
           type="button"
           className={styles.burger}
