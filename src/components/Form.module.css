@@ -83,3 +83,22 @@
   text-decoration: underline;
   text-underline-offset: 2px; /* soulignement légèrement décollé du texte */
 }
+
+/* Case à cocher "J'accepte les CGU" */
+.checkbox {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--color-text);
+}
+
+.checkbox input {
+  margin-top: 0.2rem;
+}
+
+.checkboxError {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-danger, #d93025);
+}
