@@ -1,38 +1,39 @@
 "use client";
 // ============================================================
-// TaskWizard.tsx : l'assistant de création d'une tâche, en 4 étapes :
-//   1. Tâches        : titre, description, date limite
-//   2. Pièces jointes: fichiers utiles au collaborateur
-//   3. Compétences   : ce qu'on attend du collaborateur
-//   4. Tests         : petit quiz facultatif pour les postulants
-// À la fin, la tâche est enregistrée dans l'offre et la fenêtre
-// "Félicitation" (maquette UPDATE.png) propose la suite.
+// TaskWizard.tsx : l'assistant de création d'une tâche, en 4 étapes.
+// Chaque "Suivant" enregistre l'étape auprès de l'API (contrat OpenAPI) :
+//   1. Tâches         : POST /offers/{offer_id}/tasks (brouillon), puis
+//                       PATCH /tasks/{task_id} si on revient modifier
+//   2. Pièces jointes : POST /tasks/{task_id}/attachments (au fil de l'ajout)
+//   3. Compétences    : PATCH /tasks/{task_id} (skill_ids, niveau, budget, places)
+//   4. Tests          : PUT /tasks/{task_id}/quiz (facultatif)
+//   "Publier"         : POST /tasks/{task_id}/publish
+// Puis la fenêtre "Félicitation" propose la suite.
 //
-// Toutes les données restent ici, dans l'état de ce composant :
-// on peut aller et venir entre les étapes sans rien perdre.
+// /delegate/<offre>?task=<id> reprend une tâche restée en brouillon.
 // ============================================================
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ChangeEvent } from "react";
+import { useCallback, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/Button";
 import { InfoModal, MedalIllustration } from "@/components/Modal";
 import { TextAreaField } from "@/components/TextAreaField";
 import { TextField } from "@/components/TextField";
-import { api, errorMessage } from "@/lib/api";
-import { formatBudget } from "@/lib/format";
-import type { Offer, Question } from "@/lib/types";
-import { validateTask, type TaskErrors, type TaskValues } from "@/lib/validation";
+import { api, errorMessage, fieldErrors } from "@/lib/api";
+import { dateInputToIso, formatMoney, isoToDateInput, tomorrowDateInput } from "@/lib/format";
+import type { Offer, Quiz, Task } from "@/lib/types";
+import { useApi } from "@/lib/useApi";
+import { parseAmount, validateBudget, validateTask, type TaskErrors, type TaskValues } from "@/lib/validation";
 import { AttachmentsStep } from "./AttachmentsStep";
-import { QuestionsStep } from "./QuestionsStep";
-import { SkillsStep } from "./SkillsStep";
+import { MAX_SKILLS, SkillsStep, type SkillsErrors, type SkillsValues } from "./SkillsStep";
+import { QuestionsStep, type QuestionDraft } from "./QuestionsStep";
 import { Stepper } from "./Stepper";
 import { useUploads } from "./useUploads";
 import styles from "./wizard.module.css";
 
 const STEPS = ["Tâches", "Pièces jointes", "Compétences", "Tests"];
 
-// Le grand titre change à chaque étape.
 const TITLES = [
   "Décrivez la tâche à confier à votre collaborateur",
   "Faites parvenir des pièces jointes nécessaires à votre collaborateur",
@@ -40,35 +41,65 @@ const TITLES = [
   "Préparez un petit test pour vos postulants",
 ];
 
-const EMPTY_TASK: TaskValues = { title: "", description: "", deadline: "" };
+type Loaded = { offer: Offer; draft: Task | null; quiz: Quiz | null };
 
-export function TaskWizard({ offerId }: { offerId: string }) {
+// Charge l'offre, et la tâche en brouillon (avec son quiz) si on la reprend.
+async function loadWizard(offerId: string, draftTaskId?: string): Promise<Loaded> {
+  const offer = await api.getOffer(offerId);
+  if (!draftTaskId) return { offer, draft: null, quiz: null };
+  const draft = await api.getTask(draftTaskId);
+  const quiz = draft.has_quiz ? await api.getQuiz(draftTaskId).catch(() => null) : null;
+  return { offer, draft, quiz };
+}
+
+export function TaskWizard({ offerId, draftTaskId }: { offerId: string; draftTaskId?: string }) {
+  const load = useCallback(() => loadWizard(offerId, draftTaskId), [offerId, draftTaskId]);
+  const { data, error } = useApi(load);
+
+  if (error) {
+    return (
+      <div className={styles.status}>
+        <p>{error}</p>
+        <Link href="/dashboard/offers" className={styles.link}>
+          Retour à mes offres
+        </Link>
+      </div>
+    );
+  }
+  if (!data) return <p className={styles.status}>Chargement de l&apos;offre…</p>;
+  return <WizardBody {...data} />;
+}
+
+function WizardBody({ offer, draft, quiz }: Loaded) {
   const router = useRouter();
+  const tomorrow = tomorrowDateInput();
 
-  // L'offre à laquelle on ajoute la tâche : undefined = en chargement, null = introuvable.
-  const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
+  const [taskId, setTaskId] = useState<string | null>(draft?.id ?? null);
   const [step, setStep] = useState(0);
-  const [task, setTask] = useState<TaskValues>(EMPTY_TASK);
+  const [task, setTask] = useState<TaskValues>({
+    name: draft?.name ?? "",
+    description: draft?.description ?? "",
+    deadline: isoToDateInput(draft?.deadline),
+  });
   const [taskErrors, setTaskErrors] = useState<TaskErrors>({});
-  const uploads = useUploads();
-  const [skills, setSkills] = useState<string[]>([]);
-  const [skillsError, setSkillsError] = useState<string | undefined>();
-  const [questions, setQuestions] = useState<Question[]>([]);
+  const uploads = useUploads(taskId, draft?.attachments ?? []);
+  // Étape 3 : budget de la tâche pré-rempli avec celui de l'offre.
+  const [skills, setSkills] = useState<SkillsValues>({
+    skills: draft?.skills ?? [],
+    level: draft?.required_level ?? "",
+    budgetMin: String(draft?.budget?.min ?? offer.budget.min),
+    budgetMax: String(draft?.budget?.max ?? offer.budget.max),
+    places: String(draft?.places_count ?? 1),
+  });
+  const [skillsErrors, setSkillsErrors] = useState<SkillsErrors>({});
+  const [quizTitle, setQuizTitle] = useState(quiz?.title ?? "");
+  const [questions, setQuestions] = useState<QuestionDraft[]>(
+    (quiz?.questions ?? []).map((q, i) => ({ ...q, localId: `saved-${i}` })),
+  );
+  const quizLocked = quiz?.locked ?? false;
   const [stepError, setStepError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
-
-  // Chargement de l'offre au premier affichage (et si l'id change).
-  useEffect(() => {
-    let cancelled = false; // évite de mettre à jour un composant déjà quitté
-    api
-      .getOffer(offerId)
-      .then((found) => !cancelled && setOffer(found))
-      .catch(() => !cancelled && setOffer(null));
-    return () => {
-      cancelled = true;
-    };
-  }, [offerId]);
 
   function handleTaskChange(event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     const { name, value } = event.target;
@@ -82,72 +113,100 @@ export function TaskWizard({ offerId }: { offerId: string }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // "Suivant" : on vérifie l'étape en cours avant d'avancer.
-  async function handleNext() {
-    if (step === 0) {
-      const errors = validateTask(task);
-      setTaskErrors(errors);
-      if (Object.keys(errors).length > 0) return;
+  // --- Étape 1 : créer ou mettre à jour la tâche (brouillon) ---
+  async function saveStep1(): Promise<boolean> {
+    const errors = validateTask(task, tomorrow);
+    setTaskErrors(errors);
+    if (Object.keys(errors).length > 0) return false;
+    const payload = { name: task.name.trim(), description: task.description.trim(), deadline: dateInputToIso(task.deadline) };
+    try {
+      if (taskId) await api.updateTask(taskId, payload);
+      else setTaskId((await api.createTask(offer.id, payload)).id);
+      return true;
+    } catch (error) {
+      setTaskErrors(fieldErrors(error) as TaskErrors); // 422 : erreurs par champ
+      setStepError(errorMessage(error)); // 409 : nom déjà utilisé dans l'offre, etc.
+      return false;
     }
+  }
+
+  // --- Étape 3 : compétences, niveau, budget, places ---
+  async function saveStep3(): Promise<boolean> {
+    const errors: SkillsErrors = {};
+    if (skills.skills.length < 1 || skills.skills.length > MAX_SKILLS) errors.skills = "Choisissez entre 1 et 8 compétences.";
+    if (!skills.level) errors.level = "Choisissez le niveau requis.";
+    const budget = validateBudget(skills.budgetMin, skills.budgetMax);
+    if (budget.min) errors.budgetMin = budget.min;
+    if (budget.max) errors.budgetMax = budget.max;
+    const places = Number(skills.places);
+    if (!Number.isInteger(places) || places < 1) errors.places = "Au moins une place.";
+    setSkillsErrors(errors);
+    if (Object.keys(errors).length > 0 || !taskId || !skills.level) return false;
+    try {
+      await api.updateTask(taskId, {
+        skill_ids: skills.skills.map((s) => s.id),
+        required_level: skills.level,
+        budget: { currency: "XOF", min: parseAmount(skills.budgetMin), max: parseAmount(skills.budgetMax) },
+        places_count: places,
+      });
+      return true;
+    } catch (error) {
+      setStepError(errorMessage(error));
+      return false;
+    }
+  }
+
+  // --- Étape 4 + publication ---
+  async function saveQuizAndPublish(): Promise<boolean> {
+    if (!taskId) return false;
+    if (questions.length > 0 && !quizLocked) {
+      const total = questions.reduce((sum, q) => sum + (q.duration_seconds ?? 60), 0);
+      if (quizTitle.trim() === "") {
+        setStepError("Donnez un titre au test.");
+        return false;
+      }
+      if (total < 60 || total > 3600) {
+        setStepError("La durée totale du test doit être comprise entre 60 et 3600 secondes.");
+        return false;
+      }
+      try {
+        await api.saveQuiz(taskId, {
+          title: quizTitle.trim(),
+          questions: questions.map((q) => ({ statement: q.statement, duration_seconds: q.duration_seconds, options: q.options })),
+        });
+      } catch (error) {
+        setStepError(errorMessage(error)); // ex. QUIZ_LOCKED
+        return false;
+      }
+    }
+    try {
+      await api.publishTask(taskId);
+      return true;
+    } catch (error) {
+      // 422 : nom, description, deadline, compétences, niveau ou budget manquant.
+      setStepError(errorMessage(error));
+      return false;
+    }
+  }
+
+  async function handleNext() {
+    setStepError(null);
     if (step === 1 && uploads.uploading) {
       setStepError("Patientez jusqu'à la fin de l'envoi des fichiers.");
       return;
     }
-    if (step === 2 && skills.length === 0) {
-      setSkillsError("Ajoutez au moins une compétence.");
-      return;
-    }
-    if (step < STEPS.length - 1) {
-      goTo(step + 1);
-      return;
-    }
-    // Dernière étape : on enregistre la tâche.
     setSaving(true);
-    setStepError(null);
-    try {
-      await api.addTask(offerId, {
-        title: task.title.trim(),
-        description: task.description.trim(),
-        deadline: task.deadline,
-        attachments: uploads.attachments,
-        skills,
-        questions,
-      });
-      setDoneOpen(true);
-    } catch (error) {
-      setStepError(errorMessage(error));
-    } finally {
-      setSaving(false);
+    let ok = true;
+    if (step === 0) ok = await saveStep1();
+    if (step === 2) ok = await saveStep3();
+    if (step === STEPS.length - 1) {
+      ok = await saveQuizAndPublish();
+      if (ok) setDoneOpen(true);
     }
+    setSaving(false);
+    if (ok && step < STEPS.length - 1) goTo(step + 1);
   }
 
-  // "Ajouter une tâche" dans la fenêtre Félicitation : on repart d'un assistant vide.
-  function startAnotherTask() {
-    setTask(EMPTY_TASK);
-    setTaskErrors({});
-    uploads.reset();
-    setSkills([]);
-    setQuestions([]);
-    setDoneOpen(false);
-    goTo(0);
-  }
-
-  if (offer === undefined) {
-    return <p className={styles.status}>Chargement de l&apos;offre…</p>;
-  }
-
-  if (offer === null) {
-    return (
-      <div className={styles.status}>
-        <p>Cette offre est introuvable.</p>
-        <Link href="/delegate" className={styles.link}>
-          Créer une nouvelle offre
-        </Link>
-      </div>
-    );
-  }
-
-  // Les boutons du bas, identiques à chaque étape (maquette : Précédent / Suivant).
   const nav = (
     <div className={styles.navArea}>
       {stepError && (
@@ -157,7 +216,7 @@ export function TaskWizard({ offerId }: { offerId: string }) {
       )}
       <div className={styles.nav}>
         {step === 0 ? (
-          <Button type="button" variant="outline" fullWidth onClick={() => router.push("/dashboard/offers")}>
+          <Button type="button" variant="outline" fullWidth onClick={() => router.push(`/dashboard/offers/${offer.id}`)}>
             Annuler
           </Button>
         ) : (
@@ -166,7 +225,7 @@ export function TaskWizard({ offerId }: { offerId: string }) {
           </Button>
         )}
         <Button type="button" fullWidth onClick={handleNext} disabled={saving}>
-          {step === STEPS.length - 1 ? (saving ? "Publication…" : "Publier la tâche") : "Suivant"}
+          {step === STEPS.length - 1 ? (saving ? "Publication…" : "Publier la tâche") : saving ? "Enregistrement…" : "Suivant"}
         </Button>
       </div>
     </div>
@@ -175,7 +234,7 @@ export function TaskWizard({ offerId }: { offerId: string }) {
   return (
     <div className={`container ${styles.page}`}>
       <p className={styles.offerName}>
-        Offre : <strong>{offer.name}</strong> · {formatBudget(offer.budgetMin, offer.budgetMax, offer.currency)}
+        Offre : <strong>{offer.name}</strong> · {formatMoney(offer.budget)}
       </p>
       <h1 className={styles.title}>{TITLES[step]}</h1>
 
@@ -185,7 +244,6 @@ export function TaskWizard({ offerId }: { offerId: string }) {
         {step === 0 && (
           <>
             <div className={`${styles.left} ${styles.leftCard}`}>
-              {/* onSubmit : la touche Entrée dans un champ équivaut à "Suivant" */}
               <form
                 className={styles.taskForm}
                 noValidate
@@ -195,15 +253,15 @@ export function TaskWizard({ offerId }: { offerId: string }) {
                 }}
               >
                 <TextField
-                  label="Titre de la tâche"
-                  name="title"
+                  label="Titre de la tâche (5 à 120 caractères)"
+                  name="name"
                   placeholder="ex. Maquette de la page d'accueil"
-                  value={task.title}
+                  value={task.name}
                   onChange={handleTaskChange}
-                  error={taskErrors.title}
+                  error={taskErrors.name}
                 />
                 <TextAreaField
-                  label="Description"
+                  label="Description (30 caractères minimum)"
                   name="description"
                   placeholder="Expliquez ce qui est attendu, le résultat à livrer, les contraintes…"
                   value={task.description}
@@ -211,11 +269,10 @@ export function TaskWizard({ offerId }: { offerId: string }) {
                   error={taskErrors.description}
                 />
                 <TextField
-                  label="Date limite"
+                  label="Date limite (au plus tôt demain)"
                   name="deadline"
                   type="date"
-                  // min : le calendrier ne propose pas de date passée
-                  min={new Date().toISOString().slice(0, 10)}
+                  min={tomorrow}
                   value={task.deadline}
                   onChange={handleTaskChange}
                   error={taskErrors.deadline}
@@ -231,7 +288,7 @@ export function TaskWizard({ offerId }: { offerId: string }) {
                 </div>
                 <div>
                   <dt>Budget général</dt>
-                  <dd>{formatBudget(offer.budgetMin, offer.budgetMax, offer.currency)}</dd>
+                  <dd>{formatMoney(offer.budget)}</dd>
                 </div>
                 <div>
                   <dt>Tâches déjà associées</dt>
@@ -247,34 +304,44 @@ export function TaskWizard({ offerId }: { offerId: string }) {
 
         {step === 2 && (
           <SkillsStep
-            skills={skills}
+            values={skills}
             onChange={(update) => {
-              setSkills(update); // setSkills accepte directement une fonction de mise à jour
-              setSkillsError(undefined);
+              setSkills(update);
+              setSkillsErrors({});
             }}
-            error={skillsError}
+            errors={skillsErrors}
             nav={nav}
           />
         )}
 
-        {step === 3 && <QuestionsStep questions={questions} onChange={setQuestions} nav={nav} />}
+        {step === 3 && (
+          <QuestionsStep
+            title={quizTitle}
+            onTitleChange={setQuizTitle}
+            questions={questions}
+            onChange={setQuestions}
+            locked={quizLocked}
+            nav={nav}
+          />
+        )}
       </section>
 
       <InfoModal
         open={doneOpen}
-        onClose={() => router.push("/dashboard/offers")}
+        onClose={() => router.push(`/dashboard/offers/${offer.id}`)}
         illustration={<MedalIllustration />}
         title="Félicitation"
-        text="Vous venez de créer une tâche. Continuer à optimiser votre travail en créant encore plus de tâche"
+        text="Votre tâche est publiée. Pensez à publier l'offre si ce n'est pas encore fait, puis ajoutez d'autres tâches si besoin."
       >
-        <Button fullWidth onClick={startAnotherTask}>
+        {/* Nouvelle tâche : ?n=… change la clé de la page, l'assistant repart à neuf. */}
+        <Button fullWidth onClick={() => router.push(`/delegate/${offer.id}?n=${Date.now()}`)}>
           Ajouter une tâche
         </Button>
-        <Button fullWidth variant="secondary" onClick={() => router.push("/delegate")}>
-          Ajouter une offre
+        <Button fullWidth variant="secondary" onClick={() => router.push(`/dashboard/offers/${offer.id}`)}>
+          Voir l&apos;offre
         </Button>
-        <Button fullWidth variant="outline" onClick={() => router.push("/dashboard/offers")}>
-          Plus tard
+        <Button fullWidth variant="outline" onClick={() => router.push("/delegate")}>
+          Ajouter une offre
         </Button>
       </InfoModal>
     </div>

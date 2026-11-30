@@ -12,8 +12,8 @@ export const metadata: Metadata = { title: "Déléguer une tâche" };
 
 export default function DelegatePage() {
   return (
-    // Seuls les comptes "client" peuvent créer une offre.
-    <RequireAuth role="client">
+    // Seuls les délégueurs peuvent créer une offre.
+    <RequireAuth role="delegator">
       <OfferForm />
     </RequireAuth>
   );
