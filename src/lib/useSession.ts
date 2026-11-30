@@ -2,26 +2,29 @@
 // ============================================================
 // useSession.ts : un "hook" React pour savoir qui est connecté.
 // Utilisation dans un composant client :
-//   const { session, ready, logout } = useSession();
+//   const { user, role, ready, logout } = useSession();
 //
-// `ready` vaut false pendant le tout premier affichage : le serveur
-// ne connaît pas le localStorage du navigateur, donc on ne sait pas
-// encore si quelqu'un est connecté. On attend `ready` avant de
-// rediriger vers /login, sinon on éjecterait tout le monde.
+// `ready` vaut false tant que GET /me n'a pas répondu : on attend
+// `ready` avant de rediriger vers /login, sinon on éjecterait tout
+// le monde au premier affichage.
 // ============================================================
 
-import { useCallback, useSyncExternalStore } from "react";
-import { getSession, setSession, subscribe } from "./session";
-
-// Abonnement "vide" : sert seulement à savoir si on est côté navigateur.
-const noop = () => () => {};
+import { useEffect, useSyncExternalStore } from "react";
+import { getServerSessionState, getSessionState, loadSession, logout, subscribe, switchRole } from "./session";
 
 export function useSession() {
-  // 3e argument = la valeur utilisée côté serveur (pas de session connue).
-  const session = useSyncExternalStore(subscribe, getSession, () => null);
-  const ready = useSyncExternalStore(noop, () => true, () => false);
+  const session = useSyncExternalStore(subscribe, getSessionState, getServerSessionState);
 
-  const logout = useCallback(() => setSession(null), []);
+  // Premier composant affiché : on demande au serveur qui est connecté.
+  useEffect(() => {
+    void loadSession();
+  }, []);
 
-  return { session, user: session?.user ?? null, ready, logout };
+  return {
+    user: session.user,
+    role: session.activeRole, // rôle avec lequel l'interface s'affiche
+    ready: session.status !== "loading",
+    logout,
+    switchRole,
+  };
 }

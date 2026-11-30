@@ -1,97 +1,85 @@
 "use client";
 // ============================================================
-// ApplicantsList.tsx : "Trouver un postulant".
-// Une grille de cartes, filtrable par nom, métier ou compétence.
-// Un clic sur une carte ouvre le profil complet.
+// ApplicantsList.tsx : les candidats d'UNE tâche
+// (GET /tasks/{task_id}/applications, propriétaire seulement),
+// triés par l'API selon le score au quiz puis la date.
+// Les candidatures "pending_quiz" ne sont pas visibles du délégueur.
+// Un clic ouvre le profil complet du candidat.
 // ============================================================
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
-import { SearchIcon, StarIcon } from "@/components/Icons";
+import { useCallback, useState } from "react";
+import { StarIcon } from "@/components/Icons";
 import { api } from "@/lib/api";
-import type { Applicant, Decision } from "@/lib/types";
+import { APPLICATION_STATUS_LABELS, formatDate } from "@/lib/format";
 import { useApi } from "@/lib/useApi";
 import styles from "./dashboard.module.css";
 
-// Charge en une fois les postulants ET les décisions déjà prises.
-// Promise.all lance les deux demandes en même temps et attend les deux.
-async function loadAll(): Promise<{ applicants: Applicant[]; decisions: Record<string, Decision> }> {
-  const [applicants, decisions] = await Promise.all([api.listApplicants(), api.listDecisions()]);
-  return { applicants, decisions };
-}
-
-// Met en minuscules et retire les accents : "Cybersécurité" -> "cybersecurite".
-// Ainsi, chercher "securite" trouve aussi "sécurité".
-const normalize = (text: string) => text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
-
-export function ApplicantsList() {
-  // loadAll est définie hors du composant : elle ne change jamais, pas besoin de useCallback.
-  const { data, error } = useApi(loadAll);
-  const [query, setQuery] = useState("");
-
-  const q = normalize(query.trim());
-  const applicants = (data?.applicants ?? []).filter((a) =>
-    normalize([a.firstName, a.lastName, a.headline, ...a.skills].join(" ")).includes(q),
+export function ApplicantsList({ taskId }: { taskId: string }) {
+  const [includeRejected, setIncludeRejected] = useState(false);
+  const load = useCallback(
+    async () => {
+      const [task, applications] = await Promise.all([api.getTask(taskId), api.listTaskApplications(taskId, includeRejected)]);
+      return { task, applications };
+    },
+    [taskId, includeRejected],
   );
+  const { data, error } = useApi(load);
 
   return (
     <div className={`container ${styles.page}`}>
+      {data && (
+        <p>
+          <Link href={`/dashboard/offers/${data.task.offer_id}`}>← Retour à l&apos;offre</Link>
+        </p>
+      )}
       <header className={styles.header}>
         <div>
-          <h1 className={styles.title}>Trouver un postulant</h1>
+          <h1 className={styles.title}>Candidats{data ? ` · ${data.task.name}` : ""}</h1>
           <p className={styles.lead}>Consultez les profils, leurs avis et leur score au quiz avant de choisir.</p>
         </div>
-        <div className={styles.search}>
-          <SearchIcon size={18} />
-          <label htmlFor="applicant-search" className="sr-only">
-            Rechercher un postulant
-          </label>
-          <input
-            id="applicant-search"
-            type="search"
-            placeholder="Nom, métier, compétence…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </div>
+        <label>
+          <input type="checkbox" checked={includeRejected} onChange={(e) => setIncludeRejected(e.target.checked)} /> Afficher les
+          candidatures refusées
+        </label>
       </header>
 
       {error && <p className={`${styles.message} ${styles.error}`}>{error}</p>}
       {!error && !data && <p className={styles.message}>Chargement…</p>}
-      {data && applicants.length === 0 && <p className={styles.message}>Aucun postulant ne correspond à « {query} ».</p>}
+      {data && data.applications.length === 0 && <p className={styles.message}>Aucune candidature pour le moment.</p>}
 
       <ul className={styles.grid}>
-        {applicants.map((applicant) => {
-          const decision = data?.decisions[applicant.id];
+        {data?.applications.map((application) => {
+          const candidate = application.candidate;
+          if (!candidate) return null;
           return (
-            <li key={applicant.id}>
-              <Link href={`/dashboard/applicants/${applicant.id}`} className={styles.applicant}>
+            <li key={application.id}>
+              <Link href={`/dashboard/tasks/${taskId}/applicants/${candidate.user_id}`} className={styles.applicant}>
                 <div className={styles.applicantHead}>
-                  <Image src={applicant.avatar} alt="" width={56} height={56} className={styles.avatar} />
+                  {candidate.avatar_url ? (
+                    // Image distante : domaine inconnu, on n'utilise pas next/image.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={candidate.avatar_url} alt="" width={56} height={56} className={styles.avatar} />
+                  ) : (
+                    <Image src="/images/avatars/avatar-1.jpg" alt="" width={56} height={56} className={styles.avatar} />
+                  )}
                   <div>
-                    <p className={styles.applicantName}>
-                      {applicant.lastName} {applicant.firstName}
-                    </p>
-                    <p className={styles.applicantHeadline}>{applicant.headline}</p>
+                    <p className={styles.applicantName}>{candidate.full_name}</p>
+                    {candidate.title && <p className={styles.applicantHeadline}>{candidate.title}</p>}
                   </div>
                 </div>
                 <div className={styles.applicantStats}>
-                  <span className={styles.rating}>
-                    <StarIcon size={16} /> {applicant.rating.toFixed(1)}
-                  </span>
-                  <span>Quiz {applicant.quizScore}%</span>
-                  <span>{applicant.tasksDone} tâches</span>
-                  {decision === "accepted" && <span className={`${styles.badge} ${styles.badgeDone}`}>Accepté</span>}
-                  {decision === "rejected" && <span className={`${styles.badge} ${styles.badgeRejected}`}>Refusé</span>}
+                  {candidate.average_rating != null && (
+                    <span className={styles.rating}>
+                      <StarIcon size={16} /> {candidate.average_rating.toFixed(1)} ({candidate.reviews_count ?? 0})
+                    </span>
+                  )}
+                  {application.quiz_score != null && <span>Quiz {application.quiz_score}%</span>}
+                  <span>Le {formatDate(application.applied_at)}</span>
+                  <span className={styles.badge}>{APPLICATION_STATUS_LABELS[application.status]}</span>
                 </div>
-                <ul className={styles.tags}>
-                  {applicant.skills.map((skill) => (
-                    <li key={skill} className={styles.tag}>
-                      {skill}
-                    </li>
-                  ))}
-                </ul>
+                {candidate.bio_excerpt && <p className={styles.description}>{candidate.bio_excerpt}</p>}
               </Link>
             </li>
           );

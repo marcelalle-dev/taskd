@@ -1,284 +1,262 @@
 // ============================================================
-// api.ts : TOUS les échanges de données du site passent par ici.
+// api.ts : TOUS les échanges avec l'API passent par ici.
 //
-// Deux fonctionnements possibles :
-//  - NEXT_PUBLIC_API_URL est défini (fichier .env.local) : les appels
-//    partent vers le vrai backend, en JSON.
-//  - Sinon, "mode démo" : tout est rangé dans le localStorage du
-//    navigateur, pour pouvoir tester le site sans serveur.
+// Règles du contrat OpenAPI (taskd-api-contract.openapi.yaml) :
+//  - toutes les routes sont sous /api/v1 (la passerelle) ;
+//  - l'authentification passe par le cookie HttpOnly `taskd_session`,
+//    posé et lu par le serveur : le navigateur l'envoie tout seul grâce à
+//    `credentials: "include"`. Le frontend ne voit et ne stocke JAMAIS
+//    de jeton (ni localStorage, ni en-tête Authorization) ;
+//  - les erreurs arrivent sous la forme { error: { code, details } }
+//    et sont traduites en français par lib/errors.ts.
 //
-// Les pages n'utilisent que l'objet `api` exporté en bas du fichier :
-// brancher le backend ne demandera de modifier QUE ce fichier.
+// Par défaut, on appelle "/api/v1" sur la MÊME origine que le site :
+// next.config.ts redirige ces appels vers la passerelle (voir README).
 // ============================================================
 
-import { demoApplicants, demoPublicOffers } from "./demo-data";
-import { getSession } from "./session";
-import type { Applicant, Attachment, Decision, NewOffer, NewTask, Offer, Role, Session, Task, User } from "./types";
+import { ApiError, NETWORK_ERROR, UNKNOWN_ERROR } from "./errors";
+import type {
+  Application,
+  ApiErrorBody,
+  AttemptState,
+  Attachment,
+  Cv,
+  CvInput,
+  JobProfile,
+  Offer,
+  OfferInput,
+  OfferStatus,
+  OfferSummary,
+  OpenTaskDetail,
+  OpenTaskSummary,
+  Page,
+  PublicProfile,
+  Quiz,
+  QuizAttempt,
+  QuizAttemptSummary,
+  QuizInput,
+  RegisterRequest,
+  Role,
+  Skill,
+  Task,
+  TaskStep1,
+  TaskUpdate,
+  User,
+} from "./types";
 
-// Les variables qui commencent par NEXT_PUBLIC_ sont lisibles dans le navigateur.
-// .replace(/\/$/, "") enlève un éventuel "/" final pour éviter les "//" dans les URL.
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
-export const DEMO_MODE = API_URL === "";
+// "/api/v1" (même origine, via le proxy de next.config.ts) sauf réglage contraire.
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1").replace(/\/$/, "");
 
-export type RegisterPayload = {
-  lastName: string;
-  firstName: string;
-  phone: string;
-  email: string;
-  profession: string;
-  password: string;
-  role: Role;
+// Appelé quand une requête authentifiée reçoit 401 (session expirée) :
+// lib/session.ts s'y abonne pour repasser l'interface en "déconnecté".
+let onUnauthenticated: (() => void) | null = null;
+export function setUnauthenticatedHandler(handler: (() => void) | null) {
+  onUnauthenticated = handler;
+}
+
+// Lit le corps d'erreur { error: { code, details, correlation_id } }.
+async function toApiError(response: Response): Promise<ApiError> {
+  let body: Partial<ApiErrorBody> = {};
+  try {
+    body = (await response.json()) as ApiErrorBody;
+  } catch {
+    /* pas de JSON : on garde un code générique */
+  }
+  const retry = Number(response.headers.get("Retry-After"));
+  return new ApiError({
+    status: response.status,
+    code: body.error?.code ?? UNKNOWN_ERROR,
+    details: body.error?.details,
+    correlationId: body.error?.correlation_id,
+    retryAfter: Number.isFinite(retry) && retry > 0 ? retry : undefined,
+  });
+}
+
+type Query = Record<string, string | number | boolean | string[] | undefined | null>;
+
+// Construit "?page=1&skill_ids=a,b" en ignorant les valeurs vides.
+// skill_ids : style "form", explode: false -> valeurs séparées par des virgules.
+function queryString(query?: Query): string {
+  if (!query) return "";
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value === undefined || value === null || value === "") continue;
+    if (Array.isArray(value)) {
+      if (value.length > 0) params.set(key, value.join(","));
+    } else {
+      params.set(key, String(value));
+    }
+  }
+  const text = params.toString();
+  return text ? `?${text}` : "";
+}
+
+type RequestOptions = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown; // objet JSON, ou FormData pour un fichier
+  query?: Query;
 };
 
-// Une erreur "propre", avec un message en français affichable tel quel.
-export class ApiError extends Error {
-  status: number;
-  constructor(message: string, status = 0) {
-    super(message);
-    this.status = status;
-  }
-}
-
-// ------------------------------------------------------------------
-// Appels vers le vrai backend
-// ------------------------------------------------------------------
-
-async function http<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const token = getSession()?.token;
+async function request<T>(path: string, { method = "GET", body, query }: RequestOptions = {}): Promise<T> {
+  const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   let response: Response;
   try {
-    response = await fetch(`${API_URL}${path}`, {
-      ...init,
+    response = await fetch(`${API_BASE}${path}${queryString(query)}`, {
+      method,
+      credentials: "include", // envoie / reçoit le cookie taskd_session
       headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...init.headers,
+        Accept: "application/json",
+        // Pour un FormData, le navigateur fixe lui-même Content-Type (avec la "boundary").
+        ...(body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
       },
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError("Impossible de joindre le serveur. Vérifiez votre connexion.");
+    throw new ApiError({ status: 0, code: NETWORK_ERROR });
   }
+
   if (!response.ok) {
-    let message = `Erreur ${response.status}`;
-    try {
-      const body = (await response.json()) as { message?: string };
-      if (body.message) message = body.message;
-    } catch {
-      /* la réponse n'était pas du JSON : on garde le message générique */
-    }
-    throw new ApiError(message, response.status);
+    const error = await toApiError(response);
+    // Session expirée sur une route protégée : on prévient la session.
+    // (Sur /auth/login, un 401 veut dire "mauvais identifiants", pas "expiré".)
+    if (response.status === 401 && !path.startsWith("/auth/")) onUnauthenticated?.();
+    throw error;
   }
-  // 204 = "réussi, mais rien à renvoyer"
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  // 202 / 204 : réussi, rien à lire.
+  if (response.status === 204 || response.status === 202) return undefined as T;
+  const text = await response.text();
+  return (text ? JSON.parse(text) : undefined) as T;
 }
 
-// Envoi d'un fichier avec suivi de progression (fetch ne sait pas le faire,
+// Envoi d'un fichier avec suivi de progression (fetch ne le permet pas,
 // XMLHttpRequest si). onProgress reçoit un nombre de 0 à 100.
-function uploadWithProgress(file: File, onProgress: (percent: number) => void): Promise<Attachment> {
+function uploadAttachment(taskId: string, file: File, onProgress: (percent: number) => void): Promise<Attachment> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${API_URL}/attachments`);
-    const token = getSession()?.token;
-    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.open("POST", `${API_BASE}/tasks/${enc(taskId)}/attachments`);
+    xhr.withCredentials = true; // équivalent de credentials: "include"
+    xhr.setRequestHeader("Accept", "application/json");
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
     };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve(JSON.parse(xhr.responseText) as Attachment);
-      else reject(new ApiError(`Envoi refusé (${xhr.status})`, xhr.status));
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(JSON.parse(xhr.responseText) as Attachment);
+        return;
+      }
+      let body: Partial<ApiErrorBody> = {};
+      try {
+        body = JSON.parse(xhr.responseText) as ApiErrorBody;
+      } catch {
+        /* pas de JSON */
+      }
+      if (xhr.status === 401) onUnauthenticated?.();
+      reject(
+        new ApiError({
+          status: xhr.status,
+          code: body.error?.code ?? UNKNOWN_ERROR,
+          details: body.error?.details,
+          correlationId: body.error?.correlation_id,
+        }),
+      );
     };
-    xhr.onerror = () => reject(new ApiError("Impossible d'envoyer le fichier."));
+    xhr.onerror = () => reject(new ApiError({ status: 0, code: NETWORK_ERROR }));
     const form = new FormData();
-    form.append("file", file);
+    form.append("file", file); // un seul fichier par requête
     xhr.send(form);
   });
 }
 
-// ------------------------------------------------------------------
-// Mode démo (localStorage)
-// ------------------------------------------------------------------
-
-const KEYS = {
-  users: "taskd.demo.users",
-  offers: "taskd.demo.offers",
-  decisions: "taskd.demo.decisions",
-  applications: "taskd.demo.applications",
-};
-
-function load<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function save(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* stockage plein ou bloqué : la donnée ne sera pas conservée */
-  }
-}
-
-// Petite attente pour imiter le temps de réponse d'un serveur.
-const wait = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
-const today = () => new Date().toISOString().slice(0, 10);
-
-export function newId(): string {
-  return typeof crypto !== "undefined" && "randomUUID" in crypto
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
-
-const demo = {
-  async register(payload: RegisterPayload): Promise<Session> {
-    await wait();
-    const users = load<User[]>(KEYS.users, []);
-    if (users.some((u) => u.email.toLowerCase() === payload.email.toLowerCase())) {
-      throw new ApiError("Un compte existe déjà avec cet email.", 409);
-    }
-    // En mode démo, le mot de passe n'est JAMAIS enregistré : on le retire avant de sauvegarder.
-    const { password: _password, ...profile } = payload;
-    void _password;
-    const user: User = { id: newId(), ...profile };
-    save(KEYS.users, [...users, user]);
-    return { token: `demo-${user.id}`, user };
-  },
-
-  async login(identifier: string, _password: string): Promise<Session> {
-    await wait();
-    void _password; // en démo, n'importe quel mot de passe est accepté
-    const users = load<User[]>(KEYS.users, []);
-    const known = users.find((u) => u.email.toLowerCase() === identifier.trim().toLowerCase());
-    const user: User = known ?? {
-      id: newId(),
-      lastName: identifier.split("@")[0],
-      firstName: "",
-      email: identifier.trim(),
-      phone: "",
-      profession: "",
-      role: "client",
-    };
-    return { token: `demo-${user.id}`, user };
-  },
-
-  async listOffers(): Promise<Offer[]> {
-    await wait(150);
-    return load<Offer[]>(KEYS.offers, []);
-  },
-
-  async getOffer(id: string): Promise<Offer | null> {
-    const offers = await demo.listOffers();
-    return offers.find((o) => o.id === id) ?? null;
-  },
-
-  async createOffer(input: NewOffer): Promise<Offer> {
-    await wait();
-    const offer: Offer = { ...input, id: newId(), createdAt: today(), tasks: [] };
-    save(KEYS.offers, [offer, ...load<Offer[]>(KEYS.offers, [])]);
-    return offer;
-  },
-
-  async addTask(offerId: string, input: NewTask): Promise<Task> {
-    await wait();
-    const offers = load<Offer[]>(KEYS.offers, []);
-    const offer = offers.find((o) => o.id === offerId);
-    if (!offer) throw new ApiError("Cette offre n'existe plus.", 404);
-    const task: Task = { ...input, id: newId(), offerId, status: "open", createdAt: today() };
-    offer.tasks.push(task);
-    save(KEYS.offers, offers);
-    return task;
-  },
-
-  // En démo, on simule la progression de l'envoi : +10 % toutes les 120 ms.
-  uploadAttachment(file: File, onProgress: (percent: number) => void): Promise<Attachment> {
-    return new Promise((resolve) => {
-      let percent = 0;
-      const timer = setInterval(() => {
-        percent = Math.min(100, percent + 10);
-        onProgress(percent);
-        if (percent === 100) {
-          clearInterval(timer);
-          resolve({ id: newId(), name: file.name, size: file.size, type: file.type });
-        }
-      }, 120);
-    });
-  },
-
-  async listPublicOffers(): Promise<Offer[]> {
-    await wait(150);
-    return [...load<Offer[]>(KEYS.offers, []), ...demoPublicOffers];
-  },
-
-  async listApplications(): Promise<string[]> {
-    return load<string[]>(KEYS.applications, []);
-  },
-
-  async applyToTask(taskId: string): Promise<void> {
-    await wait();
-    const applied = load<string[]>(KEYS.applications, []);
-    if (!applied.includes(taskId)) save(KEYS.applications, [...applied, taskId]);
-  },
-
-  async listApplicants(): Promise<Applicant[]> {
-    await wait(150);
-    return demoApplicants;
-  },
-
-  async getApplicant(id: string): Promise<Applicant | null> {
-    await wait(150);
-    return demoApplicants.find((a) => a.id === id) ?? null;
-  },
-
-  async listDecisions(): Promise<Record<string, Decision>> {
-    return load<Record<string, Decision>>(KEYS.decisions, {});
-  },
-
-  async decide(applicantId: string, decision: Decision): Promise<void> {
-    await wait();
-    save(KEYS.decisions, { ...load<Record<string, Decision>>(KEYS.decisions, {}), [applicantId]: decision });
-  },
-
-  async requestNewQuiz(applicantId: string): Promise<void> {
-    await wait();
-    void applicantId;
-  },
-};
-
-// ------------------------------------------------------------------
-// Même liste de fonctions, version backend.
-// `typeof demo` oblige les deux versions à avoir exactement la même forme.
-// Les chemins (/auth/login…) sont une proposition : à aligner sur le backend.
-// ------------------------------------------------------------------
-
 const enc = encodeURIComponent;
 
-const remote: typeof demo = {
-  register: (payload) => http("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
-  login: (identifier, password) =>
-    http("/auth/login", { method: "POST", body: JSON.stringify({ identifier, password }) }),
-  listOffers: () => http("/offers"),
-  getOffer: (id) => http(`/offers/${enc(id)}`),
-  createOffer: (input) => http("/offers", { method: "POST", body: JSON.stringify(input) }),
-  addTask: (offerId, input) => http(`/offers/${enc(offerId)}/tasks`, { method: "POST", body: JSON.stringify(input) }),
-  uploadAttachment: uploadWithProgress,
-  listPublicOffers: () => http("/offers/public"),
-  listApplications: () => http("/applications"),
-  applyToTask: (taskId) => http(`/tasks/${enc(taskId)}/applications`, { method: "POST" }),
-  listApplicants: () => http("/applicants"),
-  getApplicant: (id) => http(`/applicants/${enc(id)}`),
-  listDecisions: () => http("/applicants/decisions"),
-  decide: (applicantId, decision) =>
-    http(`/applicants/${enc(applicantId)}/decision`, { method: "PUT", body: JSON.stringify({ decision }) }),
-  requestNewQuiz: (applicantId) => http(`/applicants/${enc(applicantId)}/quiz`, { method: "POST" }),
+// ------------------------------------------------------------------
+// Les routes du contrat, regroupées par domaine.
+// ------------------------------------------------------------------
+
+export const api = {
+  // ----- Auth -----
+  register: (payload: RegisterRequest) => request<User>("/auth/register", { method: "POST", body: payload }),
+  login: (identifier: string, password: string) =>
+    request<User>("/auth/login", { method: "POST", body: { identifier, password } }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  me: () => request<User>("/me"),
+  setActiveRole: (activeRole: Role) =>
+    request<{ role?: Role; activeRole?: Role }>("/auth/active-role", { method: "PATCH", body: { activeRole } }),
+
+  // ----- Profil & CV -----
+  listJobProfiles: () => request<JobProfile[]>("/me/job-profiles"),
+  addJobProfile: (title: string) => request<JobProfile>("/me/job-profiles", { method: "POST", body: { title } }),
+  deleteJobProfile: (id: string) => request<void>(`/me/job-profiles/${enc(id)}`, { method: "DELETE" }),
+  getCv: () => request<Cv>("/me/cv"),
+  saveCv: (cv: CvInput) => request<Cv>("/me/cv", { method: "PUT", body: cv }),
+  getCollaboratorProfile: (userId: string, taskId?: string) =>
+    request<PublicProfile>(`/collaborators/${enc(userId)}/profile`, { query: { task_id: taskId } }),
+
+  // ----- Compétences -----
+  listSkills: (q?: string) => request<Skill[]>("/skills", { query: { q } }),
+
+  // ----- Offres -----
+  listMyOffers: (params: { q?: string; status?: OfferStatus; page?: number; page_size?: number } = {}) =>
+    request<Page<OfferSummary>>("/me/offers", { query: params }),
+  createOffer: (input: OfferInput) => request<Offer>("/offers", { method: "POST", body: input }),
+  getOffer: (offerId: string) => request<Offer>(`/offers/${enc(offerId)}`),
+  updateOffer: (offerId: string, input: OfferInput) =>
+    request<Offer>(`/offers/${enc(offerId)}`, { method: "PATCH", body: input }),
+  publishOffer: (offerId: string) => request<Offer>(`/offers/${enc(offerId)}/publish`, { method: "POST" }),
+
+  // ----- Tâches -----
+  createTask: (offerId: string, step1: TaskStep1) =>
+    request<Task>(`/offers/${enc(offerId)}/tasks`, { method: "POST", body: step1 }),
+  getTask: (taskId: string) => request<Task>(`/tasks/${enc(taskId)}`),
+  updateTask: (taskId: string, update: TaskUpdate) =>
+    request<Task>(`/tasks/${enc(taskId)}`, { method: "PATCH", body: update }),
+  publishTask: (taskId: string) => request<Task>(`/tasks/${enc(taskId)}/publish`, { method: "POST" }),
+  uploadAttachment,
+  deleteAttachment: (taskId: string, attachmentId: string) =>
+    request<void>(`/tasks/${enc(taskId)}/attachments/${enc(attachmentId)}`, { method: "DELETE" }),
+  getAttachmentUrl: (attachmentId: string) =>
+    request<{ url: string; expires_at: string }>(`/attachments/${enc(attachmentId)}/download-url`),
+
+  // ----- Quiz (côté délégueur) -----
+  getQuiz: (taskId: string) => request<Quiz>(`/tasks/${enc(taskId)}/quiz`),
+  saveQuiz: (taskId: string, quiz: QuizInput) => request<Quiz>(`/tasks/${enc(taskId)}/quiz`, { method: "PUT", body: quiz }),
+
+  // ----- Tâches ouvertes (côté collaborateur) -----
+  listOpenTasks: (params: { q?: string; skill_ids?: string[]; page?: number; page_size?: number } = {}) =>
+    request<Page<OpenTaskSummary>>("/open-tasks", { query: params }),
+  getOpenTask: (taskId: string) => request<OpenTaskDetail>(`/open-tasks/${enc(taskId)}`),
+
+  // ----- Candidatures -----
+  apply: (taskId: string, motivation_message?: string) =>
+    request<{ application: Application; quiz_attempt: QuizAttempt | null }>(`/tasks/${enc(taskId)}/applications`, {
+      method: "POST",
+      body: motivation_message ? { motivation_message } : {},
+    }),
+  listTaskApplications: (taskId: string, includeRejected = false) =>
+    request<Application[]>(`/tasks/${enc(taskId)}/applications`, { query: { include_rejected: includeRejected } }),
+  withdrawApplication: (applicationId: string) =>
+    request<void>(`/applications/${enc(applicationId)}`, { method: "DELETE" }),
+  acceptApplication: (applicationId: string, agreed_amount: number) =>
+    request<Application>(`/applications/${enc(applicationId)}/accept`, { method: "POST", body: { agreed_amount } }),
+  rejectApplication: (applicationId: string, reason?: string) =>
+    request<Application>(`/applications/${enc(applicationId)}/reject`, {
+      method: "POST",
+      body: reason ? { reason } : {},
+    }),
+  retestApplication: (applicationId: string) =>
+    request<void>(`/applications/${enc(applicationId)}/retest`, { method: "POST" }),
+  respondToSelection: (applicationId: string, decision: "accept" | "decline") =>
+    request<Application>(`/applications/${enc(applicationId)}/respond`, { method: "POST", body: { decision } }),
+
+  // ----- Passage d'un quiz (côté candidat) -----
+  listMyQuizAttempts: () => request<QuizAttemptSummary[]>("/me/quiz-attempts"),
+  getCurrentQuestion: (attemptId: string) => request<AttemptState>(`/quiz-attempts/${enc(attemptId)}/current-question`),
+  answerQuestion: (attemptId: string, question_id: string, option_id: string) =>
+    request<AttemptState>(`/quiz-attempts/${enc(attemptId)}/answers`, {
+      method: "POST",
+      body: { question_id, option_id },
+    }),
 };
 
-export const api = DEMO_MODE ? demo : remote;
-
-// Transforme n'importe quelle erreur en message lisible.
-export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError) return error.message;
-  return "Une erreur inattendue est survenue. Réessayez.";
-}
+// Ré-exportés pour que les composants n'importent qu'un seul module.
+export { ApiError, errorMessage, fieldErrors, isApiError } from "./errors";

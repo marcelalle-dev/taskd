@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Mes offres" };
 
 export default function OffersPage() {
   return (
-    <RequireAuth role="client">
+    <RequireAuth role="delegator">
       <OffersList />
     </RequireAuth>
   );

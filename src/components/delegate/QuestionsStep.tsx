@@ -1,53 +1,81 @@
 "use client";
 // ============================================================
-// QuestionsStep.tsx : étape "Tests" (facultative).
-// Le client prépare des questions à choix multiples ; les postulants
-// y répondront pour prouver leurs compétences.
-// Chaque question : un énoncé, 2 à 4 réponses, une seule bonne réponse.
+// QuestionsStep.tsx : étape 4 "Tests" (facultative, PUT /tasks/{id}/quiz).
+// Règles du contrat :
+//  - 1 à 30 questions ; énoncé de 10 à 500 caractères ;
+//  - 2 à 6 réponses par question, exactement une bonne ;
+//  - somme des durées entre 60 et 3600 secondes.
+// Un quiz devient non modifiable dès qu'un candidat l'a passé (QUIZ_LOCKED).
 // ============================================================
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { PlusIcon, TrashIcon } from "@/components/Icons";
 import { TextField } from "@/components/TextField";
-import { newId } from "@/lib/api";
-import type { Question } from "@/lib/types";
+import type { QuizQuestionInput } from "@/lib/types";
 import styles from "./wizard.module.css";
 
+// Une question en cours de préparation (id local pour la liste React).
+export type QuestionDraft = QuizQuestionInput & { localId: string };
+
+export const MAX_QUESTIONS = 30;
+const MAX_ANSWERS = 6;
+const EMPTY_ANSWERS = ["", "", "", ""];
+
 type QuestionsStepProps = {
-  questions: Question[];
-  onChange: (questions: Question[]) => void;
+  title: string;
+  onTitleChange: (title: string) => void;
+  questions: QuestionDraft[];
+  onChange: (questions: QuestionDraft[]) => void;
+  locked: boolean;
   nav: ReactNode;
 };
 
-const EMPTY_ANSWERS = ["", "", "", ""];
-
-export function QuestionsStep({ questions, onChange, nav }: QuestionsStepProps) {
-  const [prompt, setPrompt] = useState("");
+export function QuestionsStep({ title, onTitleChange, questions, onChange, locked, nav }: QuestionsStepProps) {
+  const [statement, setStatement] = useState("");
   const [answers, setAnswers] = useState<string[]>(EMPTY_ANSWERS);
   const [correct, setCorrect] = useState(0);
+  const [duration, setDuration] = useState("60");
   const [error, setError] = useState<string | null>(null);
+
+  const totalSeconds = questions.reduce((sum, q) => sum + (q.duration_seconds ?? 60), 0);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    // On garde les réponses remplies, en retenant leur position d'origine
-    // pour savoir laquelle était cochée comme bonne réponse.
     const filled = answers.map((text, index) => ({ text: text.trim(), index })).filter((a) => a.text !== "");
+    const seconds = Number(duration);
 
-    if (prompt.trim() === "") return setError("Écrivez l'énoncé de la question.");
+    const text = statement.trim();
+    if (text.length < 10 || text.length > 500) return setError("L'énoncé doit faire entre 10 et 500 caractères.");
     if (filled.length < 2) return setError("Proposez au moins deux réponses.");
-    const correctPosition = filled.findIndex((a) => a.index === correct);
-    if (correctPosition === -1) return setError("La bonne réponse cochée est vide.");
+    if (!filled.some((a) => a.index === correct)) return setError("La bonne réponse cochée est vide.");
+    if (!Number.isInteger(seconds) || seconds < 1) return setError("Indiquez une durée en secondes (nombre entier).");
+    if (questions.length >= MAX_QUESTIONS) return setError("30 questions maximum.");
 
     onChange([
       ...questions,
-      { id: newId(), prompt: prompt.trim(), answers: filled.map((a) => a.text), correctAnswer: correctPosition },
+      {
+        localId: `q-${Date.now().toString(36)}`,
+        statement: text,
+        duration_seconds: seconds,
+        options: filled.map((a) => ({ label: a.text, is_correct: a.index === correct })),
+      },
     ]);
-    // On vide le formulaire pour la question suivante.
-    setPrompt("");
+    setStatement("");
     setAnswers(EMPTY_ANSWERS);
     setCorrect(0);
     setError(null);
+  }
+
+  if (locked) {
+    return (
+      <>
+        <div className={`${styles.left} ${styles.leftCard}`}>
+          <p className={styles.empty}>Un candidat a déjà passé ce test : il ne peut plus être modifié.</p>
+        </div>
+        <div className={styles.right}>{nav}</div>
+      </>
+    );
   }
 
   return (
@@ -55,14 +83,13 @@ export function QuestionsStep({ questions, onChange, nav }: QuestionsStepProps) 
       <div className={`${styles.left} ${styles.leftCard}`}>
         <form onSubmit={handleSubmit} className={styles.questionForm} noValidate>
           <TextField
-            label="Question"
-            name="prompt"
+            label="Question (10 à 500 caractères)"
+            name="statement"
             placeholder="Mettez votre question"
-            value={prompt}
-            onChange={(event) => setPrompt(event.target.value)}
+            value={statement}
+            onChange={(event) => setStatement(event.target.value)}
           />
 
-          {/* fieldset : les 4 réponses + le choix de la bonne forment un groupe */}
           <fieldset className={styles.answers}>
             <legend className={styles.subheading}>Réponses (cochez la bonne)</legend>
             {answers.map((answer, index) => (
@@ -83,7 +110,21 @@ export function QuestionsStep({ questions, onChange, nav }: QuestionsStepProps) 
                 />
               </div>
             ))}
+            {answers.length < MAX_ANSWERS && (
+              <Button type="button" size="sm" variant="outline" onClick={() => setAnswers([...answers, ""])}>
+                <PlusIcon size={16} /> Ajouter une réponse
+              </Button>
+            )}
           </fieldset>
+
+          <TextField
+            label="Durée de la question (secondes)"
+            name="duration_seconds"
+            type="number"
+            min={1}
+            value={duration}
+            onChange={(event) => setDuration(event.target.value)}
+          />
 
           {error && (
             <p role="alert" className={styles.fieldError}>
@@ -98,7 +139,16 @@ export function QuestionsStep({ questions, onChange, nav }: QuestionsStepProps) 
       </div>
 
       <div className={styles.right}>
-        <p className={styles.subheading}>Questions du test ({questions.length})</p>
+        <TextField
+          label="Titre du test"
+          name="quiz-title"
+          placeholder="ex. Test de mise en page"
+          value={title}
+          onChange={(event) => onTitleChange(event.target.value)}
+        />
+        <p className={styles.subheading}>
+          Questions du test ({questions.length}) · durée totale {totalSeconds} s
+        </p>
         {questions.length === 0 ? (
           <p className={styles.empty}>
             Le test est facultatif. Sans question, les postulants seront évalués sur leur profil.
@@ -106,16 +156,18 @@ export function QuestionsStep({ questions, onChange, nav }: QuestionsStepProps) 
         ) : (
           <ol className={styles.questionList}>
             {questions.map((question) => (
-              <li key={question.id}>
+              <li key={question.localId}>
                 <div>
-                  <p className={styles.questionPrompt}>{question.prompt}</p>
-                  <p className={styles.questionAnswer}>Bonne réponse : {question.answers[question.correctAnswer]}</p>
+                  <p className={styles.questionPrompt}>{question.statement}</p>
+                  <p className={styles.questionAnswer}>
+                    Bonne réponse : {question.options.find((o) => o.is_correct)?.label} · {question.duration_seconds ?? 60} s
+                  </p>
                 </div>
                 <button
                   type="button"
                   className={styles.iconDanger}
-                  onClick={() => onChange(questions.filter((q) => q.id !== question.id))}
-                  aria-label={`Supprimer la question « ${question.prompt} »`}
+                  onClick={() => onChange(questions.filter((q) => q.localId !== question.localId))}
+                  aria-label={`Supprimer la question « ${question.statement} »`}
                 >
                   <TrashIcon size={20} />
                 </button>
