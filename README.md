@@ -1,79 +1,79 @@
 # TaskD – frontend
 
 Application web faite avec [Next.js](https://nextjs.org) (React + TypeScript).
-Elle reprend les maquettes Figma du projet TaskD : déléguer des tâches à des prestataires.
+Elle reprend les maquettes Figma du projet TaskD : déléguer des tâches à des collaborateurs.
+
+Le frontend suit le contrat OpenAPI `taskd-api-contract.openapi.yaml` (domaines Identity & Offer),
+qui fait foi pour les routes, les champs, les rôles et les codes d'erreur.
 
 ## Lancer le projet
 
+Prérequis : Node.js 20+ et la passerelle de l'API démarrée (backend, hors de ce dépôt).
+
 ```bash
 npm install
+cp .env.example .env.local   # puis vérifier TASKD_API_ORIGIN
 npm run dev
 ```
 
-Puis ouvrir http://localhost:3000 dans le navigateur.
+Puis ouvrir http://localhost:3000.
 
-## Mode démo et backend
+## Connexion à l'API
 
-Sans configuration, le site fonctionne en **mode démo** : comptes, offres, tâches et
-candidatures sont rangés dans le `localStorage` du navigateur. Tout est navigable sans serveur
-(en démo, n'importe quel mot de passe est accepté et il n'est jamais enregistré).
-
-Pour brancher le vrai backend, créer un fichier `.env.local` à la racine :
-
-```
-NEXT_PUBLIC_API_URL=https://api.exemple.com
-```
-
-Tous les appels passent par `src/lib/api.ts` : c'est le seul fichier à adapter
-(les chemins `/auth/login`, `/offers`… y sont une proposition à aligner sur le backend).
+- Le navigateur appelle **`/api/v1/...` sur l'origine du site**. `next.config.ts` redirige ces
+  appels (rewrite) vers `TASKD_API_ORIGIN` (ex. `http://localhost:8080`). Le site et l'API
+  sont donc vus comme la même origine : pas de CORS à ouvrir, et le cookie de session
+  fonctionne sans `SameSite=None`.
+- L'authentification repose **uniquement** sur le cookie HttpOnly `taskd_session`, posé par
+  l'API. Toutes les requêtes partent avec `credentials: "include"`. Aucun jeton n'est lu,
+  stocké (ni localStorage, ni sessionStorage) ou envoyé en en-tête `Authorization`.
+- Au chargement, `GET /me` indique qui est connecté (401 = visiteur).
+- Les erreurs de l'API (`{ error: { code, details } }`) sont traduites en français dans
+  `src/lib/errors.ts`. L'API ne renvoie jamais de phrase.
+- `TASKD_API_ORIGIN` est lue au démarrage de `npm run dev` et **au moment de `npm run build`**
+  pour la production (les rewrites sont figés dans le build).
+- Variante sans proxy : `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1`. La passerelle
+  doit alors autoriser CORS avec credentials pour `http://localhost:3000`.
 
 ## Les pages
 
-| Adresse | Page | Maquette |
+| Adresse | Page | Routes de l'API |
 | --- | --- | --- |
-| `/` | Accueil | Frame 449 |
-| `/login` | Connexion | MacBook Pro - 22 |
-| `/register` · `/register?role=client` | Inscription prestataire · client (+ fenêtre « Quiz test ») | MacBook Pro - 23 · 13 |
-| `/tasks` | Chercher une tâche (postuler) | — |
-| `/delegate` | Créer une offre : nom + budget | MacBook Pro - 8 |
-| `/delegate/<offre>` | Assistant : Tâches → Pièces jointes → Compétences → Tests (+ « Félicitation ») | MacBook Pro - 6 |
-| `/dashboard/offers` | Mes offres | — |
-| `/dashboard/applicants` | Trouver un postulant | — |
-| `/dashboard/applicants/<id>` | Profil postulant vu par le client (+ « Félicitation », « Quiz test ») | profil postulant |
-| `/dashboard/tracking` · `/dashboard/history` | Suivi de tâches · Historiques | — |
-
-Les pages `/delegate` et `/dashboard/...` demandent d'être connecté
-(sinon : renvoi vers `/login`, puis retour à la page demandée).
+| `/` | Accueil | — |
+| `/login` | Connexion | `POST /auth/login` |
+| `/register` · `/register?role=delegator` | Inscription collaborateur · délégueur | `POST /auth/register` |
+| `/tasks` | Chercher une tâche (connecté) | `GET /open-tasks`, `GET /skills` |
+| `/tasks/<tâche>` | Détail + candidature | `GET /open-tasks/{id}`, `POST /tasks/{id}/applications`, `GET /attachments/{id}/download-url` |
+| `/quiz/<tentative>` | Passage du test | `GET /quiz-attempts/{id}/current-question`, `POST /quiz-attempts/{id}/answers` |
+| `/profile` | Profils métier et CV | `/me/job-profiles`, `GET/PUT /me/cv` |
+| `/dashboard/tests` | Mes tests | `GET /me/quiz-attempts` |
+| `/delegate` | Créer une offre | `POST /offers` |
+| `/delegate/<offre>[?task=<id>]` | Assistant de tâche (reprise d'un brouillon) | `POST /offers/{id}/tasks`, `PATCH /tasks/{id}`, pièces jointes, `PUT /tasks/{id}/quiz`, `POST /tasks/{id}/publish` |
+| `/dashboard/offers` | Mes offres | `GET /me/offers` |
+| `/dashboard/offers/<offre>` | Détail d'une offre | `GET /offers/{id}`, `POST /offers/{id}/publish`, `PATCH /tasks/{id}` (clôture) |
+| `/dashboard/tasks/<tâche>/applicants` | Candidats d'une tâche | `GET /tasks/{id}/applications` |
+| `/dashboard/tasks/<tâche>/applicants/<utilisateur>` | Profil d'un candidat | `GET /collaborators/{id}/profile`, `accept` / `reject` / `retest` |
+| `/dashboard/tracking` · `/dashboard/history` | Suivi · Historiques (délégueur) | `GET /me/offers` + `GET /offers/{id}` |
 
 ## Où se trouve quoi ?
 
 ```
 src/
   app/                    Une page = un dossier avec un fichier page.tsx
-    layout.tsx            Enveloppe commune à toutes les pages (polices, <html>, <body>)
-    globals.css           Couleurs et styles de base du site
-    (site)/               Pages AVEC barre du haut et pied de page (le dossier n'apparaît pas dans l'URL)
-      page.tsx            Accueil "/"
-      tasks/  delegate/  dashboard/
-    login/  register/     Pages SANS menu
-    not-found.tsx         Page 404
   components/             Morceaux d'interface réutilisables
     delegate/             Création d'offre et assistant de tâche
-    dashboard/            Espace connecté (offres, postulants, profil, suivi)
-  lib/                    Fonctions sans affichage
-    api.ts                Tous les échanges de données (démo ou backend)
-    session.ts            Personne connectée (localStorage)
+    dashboard/            Espace connecté (offres, candidats, suivi, tests)
+  lib/
+    api.ts                Toutes les routes du contrat (fetch, cookie de session)
+    errors.ts             Codes d'erreur de l'API -> messages français
+    session.ts            Personne connectée (en mémoire, rechargée par GET /me)
     useSession.ts         Hook React pour lire la session
-    validation.ts         Règles des formulaires
-    types.ts              Forme des données
-public/                   Images servies telles quelles (logos, illustrations, photos)
+    validation.ts         Règles des formulaires (mêmes que le contrat)
+    types.ts              Types du contrat (champs en snake_case, comme le JSON)
 ```
-
-Chaque composant a son fichier `.module.css` à côté : les classes CSS qu'il contient
-ne s'appliquent qu'à ce composant.
 
 ## Commandes utiles
 
-- `npm run dev` : serveur de développement (rechargement automatique)
-- `npm run build` : vérifie et compile le site pour la production
+- `npm run dev` : serveur de développement
+- `npm run build` : vérifie (TypeScript) et compile pour la production
 - `npm run lint` : signale les erreurs courantes dans le code
