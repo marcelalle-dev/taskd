@@ -1,57 +1,54 @@
 "use client";
 // ============================================================
-// TasksBoard.tsx : "Suivi de tâches" et "Historiques".
+// TasksBoard.tsx : "Suivi de tâches" et "Historiques" du délégueur.
 // Même composant pour les deux pages, avec un `mode` :
 //  - tracking : les tâches pas encore terminées
-//  - history  : les tâches terminées
-// Le contenu dépend du compte :
-//  - client      : les tâches de ses offres
-//  - prestataire : les tâches auxquelles il a postulé
+//  - history  : les tâches terminées ou annulées
+//
+// Le contrat n'a pas de route "toutes mes tâches" : on lit les offres
+// (GET /me/offers, 50 max) puis le détail de chacune (GET /offers/{id}).
 // ============================================================
 
+import Link from "next/link";
 import { useCallback } from "react";
 import { ButtonLink } from "@/components/Button";
 import { api } from "@/lib/api";
-import { formatDate } from "@/lib/format";
-import type { Offer, Role, Task } from "@/lib/types";
+import { formatDate, formatMoney } from "@/lib/format";
+import type { Offer, Task } from "@/lib/types";
 import { useApi } from "@/lib/useApi";
-import { useSession } from "@/lib/useSession";
 import { StatusBadge } from "./StatusBadge";
 import styles from "./dashboard.module.css";
 
 type Row = { task: Task; offer: Offer };
 
-// "Aplatit" les offres en une liste de lignes { tâche, offre }.
-function toRows(offers: Offer[]): Row[] {
-  return offers.flatMap((offer) => offer.tasks.map((task) => ({ task, offer })));
-}
+const FINISHED: Task["status"][] = ["completed", "cancelled"];
 
-async function loadRows(role: Role): Promise<Row[]> {
-  if (role === "client") return toRows(await api.listOffers());
-  const [offers, applied] = await Promise.all([api.listPublicOffers(), api.listApplications()]);
-  return toRows(offers).filter((row) => applied.includes(row.task.id));
+async function loadRows(): Promise<Row[]> {
+  const page = await api.listMyOffers({ page: 1, page_size: 50 });
+  const offers = await Promise.all(page.items.map((summary) => api.getOffer(summary.id)));
+  return offers.flatMap((offer) => offer.tasks.map((task) => ({ task, offer })));
 }
 
 const TEXTS = {
   tracking: {
     title: "Suivi de tâches",
     lead: "Les tâches en cours et celles qui attendent encore un collaborateur.",
-    empty: { client: "Aucune tâche en cours. Déléguez votre première tâche pour la suivre ici.", freelancer: "Vous n'avez postulé à aucune tâche pour le moment." },
+    empty: "Aucune tâche en cours. Déléguez votre première tâche pour la suivre ici.",
   },
   history: {
     title: "Historiques",
-    lead: "Les tâches terminées.",
-    empty: { client: "Aucune tâche terminée pour l'instant.", freelancer: "Aucune tâche terminée pour l'instant." },
+    lead: "Les tâches terminées ou annulées.",
+    empty: "Aucune tâche terminée pour l'instant.",
   },
 };
 
 export function TasksBoard({ mode }: { mode: "tracking" | "history" }) {
-  const { user } = useSession();
-  const role: Role = user?.role ?? "client";
-  const load = useCallback(() => loadRows(role), [role]);
+  const load = useCallback(() => loadRows(), []);
   const { data, error } = useApi(load);
 
-  const rows = (data ?? []).filter((row) => (mode === "history" ? row.task.status === "done" : row.task.status !== "done"));
+  const rows = (data ?? []).filter((row) =>
+    mode === "history" ? FINISHED.includes(row.task.status) : !FINISHED.includes(row.task.status),
+  );
   const text = TEXTS[mode];
 
   return (
@@ -68,13 +65,8 @@ export function TasksBoard({ mode }: { mode: "tracking" | "history" }) {
 
       {data && rows.length === 0 && (
         <div className={styles.empty}>
-          <p>{text.empty[role]}</p>
-          {mode === "tracking" &&
-            (role === "client" ? (
-              <ButtonLink href="/delegate">Déléguer une tâche</ButtonLink>
-            ) : (
-              <ButtonLink href="/tasks">Chercher une tâche</ButtonLink>
-            ))}
+          <p>{text.empty}</p>
+          {mode === "tracking" && <ButtonLink href="/delegate">Déléguer une tâche</ButtonLink>}
         </div>
       )}
 
@@ -84,22 +76,27 @@ export function TasksBoard({ mode }: { mode: "tracking" | "history" }) {
             <li key={task.id} className={styles.card}>
               <div className={styles.cardHead}>
                 <div>
-                  <h2 className={styles.cardTitle}>{task.title}</h2>
+                  <h2 className={styles.cardTitle}>{task.name}</h2>
                   <p className={styles.meta}>
-                    <span>Offre : {offer.name}</span>
+                    <span>
+                      Offre : <Link href={`/dashboard/offers/${offer.id}`}>{offer.name}</Link>
+                    </span>
                     <span>À rendre le {formatDate(task.deadline)}</span>
-                    {task.attachments.length > 0 && <span>{task.attachments.length} pièce(s) jointe(s)</span>}
+                    {task.budget && <span>Budget : {formatMoney(task.budget)}</span>}
+                    {(task.attachments?.length ?? 0) > 0 && <span>{task.attachments?.length} pièce(s) jointe(s)</span>}
                   </p>
                 </div>
                 <StatusBadge status={task.status} />
               </div>
-              <ul className={styles.tags}>
-                {task.skills.map((skill) => (
-                  <li key={skill} className={styles.tag}>
-                    {skill}
-                  </li>
-                ))}
-              </ul>
+              {task.skills && task.skills.length > 0 && (
+                <ul className={styles.tags}>
+                  {task.skills.map((skill) => (
+                    <li key={skill.id} className={styles.tag}>
+                      {skill.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </li>
           ))}
         </ul>
