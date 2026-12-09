@@ -1,0 +1,2 @@
+import { Type } from 'class-transformer'; import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsOptional, IsString, Max, MaxLength, Min, MinLength, ValidateNested } from 'class-validator'; import { QuizOptionDto } from './quiz-option.dto';
+export class QuizQuestionDto { @IsString() @MinLength(10) @MaxLength(500) statement:string; @IsOptional() @Type(()=>Number) @IsInt() @Min(10) @Max(600) durationSeconds?:number; @IsArray() @ArrayMinSize(2) @ArrayMaxSize(6) @ValidateNested({each:true}) @Type(()=>QuizOptionDto) options:QuizOptionDto[]; }

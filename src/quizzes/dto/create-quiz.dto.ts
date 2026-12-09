@@ -1,0 +1,2 @@
+import { Type } from 'class-transformer'; import { ArrayMaxSize, ArrayMinSize, IsArray, IsString, MaxLength, ValidateNested } from 'class-validator'; import { QuizQuestionDto } from './quiz-question.dto';
+export class CreateQuizDto { @IsString() @MaxLength(150) title:string; @IsArray() @ArrayMinSize(1) @ArrayMaxSize(30) @ValidateNested({each:true}) @Type(()=>QuizQuestionDto) questions:QuizQuestionDto[]; }
