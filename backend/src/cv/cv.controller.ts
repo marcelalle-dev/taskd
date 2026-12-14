@@ -1,0 +1,2 @@
+import { Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common'; import { AuthGuard } from '@nestjs/passport'; import { CvService } from './cv.service'; import { SaveCvDto } from './dto/save-cv.dto';
+@Controller('cv') @UseGuards(AuthGuard('jwt')) export class CvController { constructor(private readonly service:CvService){} @Get() get(@Req() req:any){return this.service.get(req.user.id);} @Put() save(@Req() req:any,@Body() dto:SaveCvDto){return this.service.save(req.user.id,dto);} }

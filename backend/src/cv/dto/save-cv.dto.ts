@@ -1,0 +1,2 @@
+import { Type } from 'class-transformer'; import { ArrayMaxSize, IsArray, IsOptional, IsString, IsUUID, MaxLength, ValidateNested } from 'class-validator'; import { ExperienceDto } from './experience.dto';
+export class SaveCvDto { @IsString() @MaxLength(120) function:string; @IsOptional() @IsString() @MaxLength(2000) biography?:string; @IsOptional() @IsArray() @ValidateNested({each:true}) @Type(()=>ExperienceDto) experiences?:ExperienceDto[]; @IsOptional() @IsArray() @ArrayMaxSize(100) @IsUUID('4',{each:true}) skillIds?:string[]; }
