@@ -4,8 +4,8 @@ Plateforme de délégation de tâches : un délégueur publie des offres, des co
 
 | Dossier | Contenu | Lancement |
 | --- | --- | --- |
-| [`frontend/`](frontend/) | Site web Next.js (React + TypeScript) | `npm run dev` → http://localhost:3000 |
-| [`backend/`](backend/) | API NestJS + PostgreSQL, sous `/api/v1` | `npm run start:dev` → http://localhost:8080 |
+| [`frontend/`](frontend/) | Site web Next.js (React + TypeScript) | `pnpm dev` → http://localhost:3000 |
+| [`backend/`](backend/) | API NestJS + PostgreSQL, sous `/api/v1` | `pnpm start:dev` → http://localhost:8080 |
 
 Le navigateur n'appelle que le site : `frontend/next.config.ts` redirige `/api/v1/*` vers
 `TASKD_API_ORIGIN` (le backend). La session tient dans un cookie HttpOnly `taskd_session` posé par l'API.
@@ -16,15 +16,65 @@ Le navigateur n'appelle que le site : `frontend/next.config.ts` redirige `/api/v
 # 1. API (PostgreSQL requis)
 cd backend
 cp .env.example .env        # renseigner DB_* et JWT_SECRET
-npm ci
-npm run start:dev           # migrations SQL exécutées au démarrage
+pnpm install --frozen-lockfile
+pnpm start:dev              # migrations SQL exécutées au démarrage
 
 # 2. Site (dans un autre terminal)
 cd frontend
 cp .env.example .env.local  # TASKD_API_ORIGIN=http://localhost:8080
-npm ci
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
+
+Les deux dossiers utilisent **pnpm 10** (version fixée par `packageManager` dans chaque `package.json`)
+et **Node 24** (`.nvmrc`). Sans pnpm installé : `corepack enable`, ou préfixer les commandes par `npx pnpm@10.34.10`.
 
 Détails : [`backend/README-API.md`](backend/README-API.md) (routes, session, migration 006)
 et [`frontend/README.md`](frontend/README.md).
+
+## Tests
+
+Chaque dossier a ses tests unitaires, lancés par la CI avec un seuil de couverture
+(80 % des lignes, 75 % des branches, 80 % des fonctions) :
+
+| Dossier | Outil | Commandes |
+| --- | --- | --- |
+| `frontend/` | Vitest + Testing Library (jsdom), API simulée par `test/fake-api.ts` | `pnpm test`, `pnpm test:coverage` |
+| `backend/` | Jest + supertest, contre une **vraie** base PostgreSQL jetable | `pnpm test`, `pnpm test:coverage` |
+
+Le backend écrit réellement en base pendant ses tests : donnez-lui une base vide qui ne sert qu'à ça,
+jamais celle du développement. Par exemple avec Docker :
+
+```powershell
+docker run --rm -d --name taskd-test-db -e POSTGRES_USER=taskd -e POSTGRES_PASSWORD=test -e POSTGRES_DB=taskd_test -p 54329:5432 postgres:16.4-alpine
+$env:TEST_DATABASE_URL = "postgresql://taskd:test@localhost:54329/taskd_test"
+cd backend; pnpm test:coverage
+```
+
+Conventions vérifiées par `bash deploy/deploy.sh check` (dans chaque dossier) :
+
+- le `describe` de premier niveau commence par l'identifiant de la user story (`US-13`, `TECH-02`…) ;
+- chaque titre suit « Given …, When …, Then … » ;
+- un seul `expect` par test, corps en trois blocs séparés par une ligne vide ;
+- ni `.only`, ni `.skip`, ni `.todo`.
+
+## Intégration et déploiement continus
+
+Le workflow [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) traite `frontend/` et `backend/`
+séparément (matrice) :
+
+1. **check** (pull request et push sur `dev` ou `main`) : installation, lint, typecheck, conventions,
+   tests avec couverture, build, puis construction de l'image Docker (sans la publier).
+2. **deploy** (push seulement, si check est vert) : l'image est envoyée par SSH au serveur, qui la lance
+   avec `deploy/compose.yml`, puis un appel HTTP vérifie la santé (`/api/v1/health` pour l'API, `/api/health` pour le site).
+   Le backend part en premier.
+
+| Branche | Environnement | Site | API |
+| --- | --- | --- | --- |
+| `dev` | dev | port 3028 | port 3029 |
+| `main` | prod | port 3030 | port 3031 |
+
+Les ports et le nom du groupe (`groupe-6`) sont dans `frontend/deploy/deploy.env` et `backend/deploy/deploy.env`.
+
+Secrets GitHub du dépôt : `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` (clé **sans** phrase de passe, dédiée au déploiement),
+`JWT_SECRET_DEV`, `JWT_SECRET_PROD`, `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD`.
