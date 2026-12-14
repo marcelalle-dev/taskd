@@ -1,0 +1,12 @@
+# Fichiers d'assistants IA : propres à chaque poste, jamais versionnés.
+.c?aude/
+C?AUDE.md
+C?AUDE.local.md
+AGENTS.md
+
+# Secrets et environnements locaux (chaque dossier a aussi son propre .gitignore).
+.env
+.env.local
+
+# Pièces jointes envoyées au backend en local.
+backend/uploads/
