@@ -8,7 +8,7 @@ qui fait foi pour les routes, les champs, les rôles et les codes d'erreur.
 
 ## Lancer le projet
 
-Prérequis : Node.js 20+ et la passerelle de l'API démarrée (backend, hors de ce dépôt).
+Prérequis : Node.js 20+ et l'API démarrée (dossier [`../backend`](../backend/), port 8080).
 
 ```bash
 npm install
