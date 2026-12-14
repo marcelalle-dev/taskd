@@ -4,9 +4,13 @@ import type { NextConfig } from "next";
 // Adresse de la passerelle de l'API, SANS /api/v1 (ex. http://localhost:8080).
 // Variable lue côté serveur uniquement (pas de préfixe NEXT_PUBLIC_) : elle
 // n'est jamais envoyée au navigateur. À définir dans .env.local (non versionné).
-const apiOrigin = (process.env.TASKD_API_ORIGIN ?? "").replace(/\/$/, "");
+// En déploiement, le pipeline la fournit sous le nom API_URL (au build de l'image).
+const apiOrigin = (process.env.TASKD_API_ORIGIN ?? process.env.API_URL ?? "").replace(/\/$/, "");
 
 const nextConfig: NextConfig = {
+  // Serveur autonome (.next/standalone) : c'est ce que copie l'image Docker.
+  output: "standalone",
+
   // Dit à Next que la racine du projet est CE dossier.
   turbopack: {
     root: process.cwd(),
