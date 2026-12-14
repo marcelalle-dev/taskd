@@ -64,9 +64,13 @@ export function iso(value: unknown): string {
 export function monthToDate(month: string): string {
   return `${month}-01`;
 }
+// node-pg lit une colonne DATE comme minuit HEURE LOCALE : passer par toISOString()
+// (UTC) ferait reculer d'un mois "2023-01-01" sur un serveur à l'heure de Cotonou.
 export function dateToMonth(value: unknown): string {
-  const text = value instanceof Date ? value.toISOString() : String(value);
-  return text.slice(0, 7);
+  if (value instanceof Date) {
+    return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, '0')}`;
+  }
+  return String(value).slice(0, 7);
 }
 
 // Types de fichiers acceptés (CHECK de offer.files) et leur type MIME.

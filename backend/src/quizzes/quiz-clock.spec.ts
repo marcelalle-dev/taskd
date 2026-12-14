@@ -8,31 +8,54 @@ const questions = [
   { id: 'q3', duration_seconds: 60 },
 ];
 
-describe('runClock', () => {
-  it('commence sur la première question, avec sa propre durée', () => {
-    const state = runClock(questions, new Map(), t0, at(10));
+describe('US-23 Quiz clock', () => {
+  it('Given a quiz just opened, When reading the clock, Then the first question runs for its own duration', () => {
+    const answers = new Map<string, Date>();
+
+    const state = runClock(questions, answers, t0, at(10));
+
     expect(state).toEqual({ done: false, index: 0, startedAt: t0, expiresAt: at(60) });
   });
 
-  it('la question suivante démarre à la réponse précédente', () => {
-    const state = runClock(questions, new Map([['q1', at(20)]]), t0, at(25));
+  it('Given the first question answered, When reading the clock, Then the second question starts at that answer', () => {
+    const answers = new Map([['q1', at(20)]]);
+
+    const state = runClock(questions, answers, t0, at(25));
+
     expect(state).toEqual({ done: false, index: 1, startedAt: at(20), expiresAt: at(50) });
   });
 
-  it('une question dont le temps est écoulé est perdue', () => {
-    // q1 répondue à 20 s, q2 expire à 50 s : à 70 s on est sur q3, démarrée à 50 s.
-    const state = runClock(questions, new Map([['q1', at(20)]]), t0, at(70));
+  it('Given a question whose time ran out, When reading the clock, Then it is lost and the next one starts at its expiry', () => {
+    const answers = new Map([['q1', at(20)]]);
+
+    const state = runClock(questions, answers, t0, at(70));
+
     expect(state).toEqual({ done: false, index: 2, startedAt: at(50), expiresAt: at(110) });
   });
 
-  it('se termine quand toutes les questions sont répondues ou perdues', () => {
-    expect(runClock(questions, new Map(), t0, at(1000))).toEqual({ done: true, finishedAt: at(150) });
+  it('Given every question answered or lost, When reading the clock, Then the quiz is finished', () => {
+    const answers = new Map<string, Date>();
+
+    const state = runClock(questions, answers, t0, at(1000));
+
+    expect(state).toEqual({ done: true, finishedAt: at(150) });
   });
 });
 
-describe('scoreOf', () => {
-  it('note sur 100 arrondie à 2 décimales', () => {
-    expect(scoreOf(2, 3)).toBe(66.67);
-    expect(scoreOf(0, 0)).toBe(0);
+describe('US-23 Quiz score', () => {
+  it('Given two good answers out of three, When scoring, Then the score is rounded to two decimals', () => {
+    const correct = 2;
+
+    const score = scoreOf(correct, 3);
+
+    expect(score).toBe(66.67);
+  });
+
+  it('Given a quiz without questions, When scoring, Then the score is zero', () => {
+    const correct = 0;
+
+    const score = scoreOf(correct, 0);
+
+    expect(score).toBe(0);
   });
 });
