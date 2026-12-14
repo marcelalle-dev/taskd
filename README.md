@@ -76,5 +76,20 @@ séparément (matrice) :
 
 Les ports et le nom du groupe (`groupe-6`) sont dans `frontend/deploy/deploy.env` et `backend/deploy/deploy.env`.
 
-Secrets GitHub du dépôt : `SSH_HOST`, `SSH_USER`, `SSH_PRIVATE_KEY` (clé **sans** phrase de passe, dédiée au déploiement),
-`JWT_SECRET_DEV`, `JWT_SECRET_PROD`, `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD`.
+Secrets GitHub du dépôt (tous créés) : `SSH_HOST` (45.93.21.59), `SSH_USER` (ubuntu), `SSH_PRIVATE_KEY`
+(clé dédiée au déploiement, **sans** phrase de passe), `JWT_SECRET_DEV`, `JWT_SECRET_PROD`, `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD`.
+
+### Préparer le serveur (une seule fois)
+
+L'administrateur, connecté en `ubuntu` sur 45.93.21.59, lance [`scripts/server-setup.sh`](scripts/server-setup.sh) :
+
+```bash
+bash server-setup.sh
+```
+
+Le script autorise la clé de déploiement (et la clé du poste développeur), installe Docker et Docker Compose
+si besoin, ajoute `ubuntu` au groupe `docker`, ouvre les ports 3028 à 3031 dans `ufw` s'il est actif et crée
+`~/groupe-6/{frontend,backend}`. Il ne contient que des clés publiques et peut être relancé sans risque.
+
+Il reste à ouvrir les ports 3028 à 3031 (TCP) dans le pare-feu de l'hébergeur, puis à relancer le pipeline :
+onglet **Actions** du dépôt, dernier run de `dev`, **Re-run all jobs**.
