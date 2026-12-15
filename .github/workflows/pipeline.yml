@@ -130,6 +130,7 @@ jobs:
       - name: Prepare SSH access and secrets
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           DB_PASSWORD_DEV: ${{ secrets.DB_PASSWORD_DEV }}
@@ -161,6 +162,13 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
+          # Écart au guide (étape 3) voulu par l'équipe : la clé garde sa phrase de passe, stockée
+          # dans le secret SSH_PASSPHRASE. BatchMode ne pouvant pas la taper, on la retire
+          # uniquement sur cette copie, qui disparaît avec la machine GitHub en fin de job.
+          if [[ -n "$SSH_PASSPHRASE" ]]; then
+            ssh-keygen -q -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/id_deploy > /dev/null 2>&1 \
+              || { echo "::error::SSH_PASSPHRASE ne déverrouille pas la clé SSH_PRIVATE_KEY"; exit 1; }
+          fi
           {
             echo "Host target"
             echo "  HostName $SSH_HOST"

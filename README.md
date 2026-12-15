@@ -86,17 +86,17 @@ Secrets GitHub du dépôt :
 | --- | --- |
 | `SSH_HOST` | `45.93.21.59` |
 | `SSH_USER` | `ubuntu` |
-| `SSH_PRIVATE_KEY` | la clé privée approuvée par le prof, fichier entier (lignes BEGIN et END comprises), **sans phrase de passe** |
+| `SSH_PRIVATE_KEY` | la clé privée approuvée par le prof, fichier entier (lignes BEGIN et END comprises) |
+| `SSH_PASSPHRASE` | la phrase de passe de cette clé |
 | `JWT_SECRET_DEV`, `JWT_SECRET_PROD` | secrets de signature des sessions (aléatoires) |
 | `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD` | mots de passe PostgreSQL (lettres, chiffres, `-` ou `_`) |
 
-La pipeline travaille en `BatchMode` : personne ne peut taper de phrase de passe, la clé n'en a donc pas
-(guide, étape 3). Si la clé en a une, la retirer puis renvoyer le secret, depuis PowerShell :
+Pour les renseigner depuis PowerShell (la phrase est demandée sans s'afficher), puis tester la clé :
 
 ```powershell
-ssh-keygen -p -f $HOME\.ssh\id_ed25519
 Get-Content -Raw $HOME\.ssh\id_ed25519 | gh secret set SSH_PRIVATE_KEY --repo marcelalle-dev/taskd
-ssh -o BatchMode=yes -i $HOME\.ssh\id_ed25519 ubuntu@45.93.21.59 "whoami"
+gh secret set SSH_PASSPHRASE --repo marcelalle-dev/taskd
+ssh -i $HOME\.ssh\id_ed25519 ubuntu@45.93.21.59 "whoami"
 ```
 
 La dernière commande doit afficher `ubuntu`.
@@ -105,6 +105,9 @@ Après un changement de secret, relancer le dernier run : onglet **Actions**, **
 
 ### Écarts assumés par rapport au guide
 
+- **Clé avec phrase de passe** : le guide (étape 3) veut une clé sans phrase, car la pipeline tourne en `BatchMode`.
+  L'équipe garde la phrase de sa clé ; le job `deploy` la lit dans le secret `SSH_PASSPHRASE` et la retire
+  seulement sur la copie temporaire de la machine GitHub.
 - **Ports 3028 à 3031** : attribués à groupe-6 par le registre commun, hors de la plage 3000-3015 du guide ;
   la vérification des ports de `deploy/deploy.sh` accepte donc 3000 à 3099.
 - **Un seul dépôt** (`frontend/` et `backend/`) : un job `check` et un job `deploy` par composant (guide, chap. 17).
