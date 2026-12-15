@@ -63,7 +63,7 @@ Conventions vérifiées par `bash deploy/deploy.sh check` (dans chaque dossier) 
 Le workflow [`.github/workflows/pipeline.yml`](.github/workflows/pipeline.yml) traite `frontend/` et `backend/`
 séparément (matrice) :
 
-1. **check** (pull request et push sur `dev` ou `main`) : installation, lint, typecheck, conventions,
+1. **check** (pull request et push sur `develop` ou `main`) : installation, lint, typecheck, conventions,
    tests avec couverture, build, puis construction de l'image Docker (sans la publier).
 2. **deploy** (push seulement, si check est vert) : l'image est envoyée par SSH au serveur, qui la lance
    avec `deploy/compose.yml`, puis un appel HTTP vérifie la santé (`/api/v1/health` pour l'API, `/api/health` pour le site).
@@ -71,14 +71,14 @@ séparément (matrice) :
 
 | Branche | Environnement | Site | API |
 | --- | --- | --- | --- |
-| `dev` | dev | port 3028 | port 3029 |
+| `develop` | dev | port 3028 | port 3029 |
 | `main` | prod | port 3030 | port 3031 |
 
 Les ports et le nom du groupe (`groupe-6`) sont dans `frontend/deploy/deploy.env` et `backend/deploy/deploy.env`.
 
 Accès au serveur : compte `ubuntu` sur 45.93.21.59 (partagé entre les groupes, géré par le prof), avec la clé
 du groupe approuvée par le prof. Docker et Docker Compose y sont déjà installés ; le pipeline crée lui-même
-`~/groupe-6/frontend/<env>` et `~/groupe-6/backend/<env>`.
+`~/groupe-6/frontend/<env>` et `~/groupe-6/backend/<env>` (dossier d'équipe `~/groupe-6/{frontend,backend,database}`).
 
 Secrets GitHub du dépôt :
 
@@ -86,16 +86,29 @@ Secrets GitHub du dépôt :
 | --- | --- |
 | `SSH_HOST` | `45.93.21.59` |
 | `SSH_USER` | `ubuntu` |
-| `SSH_PRIVATE_KEY` | la clé privée approuvée par le prof (fichier entier) |
-| `SSH_PASSPHRASE` | sa phrase de passe, si elle en a une (le pipeline la retire sur sa copie temporaire) |
+| `SSH_PRIVATE_KEY` | la clé privée approuvée par le prof, fichier entier (lignes BEGIN et END comprises), **sans phrase de passe** |
 | `JWT_SECRET_DEV`, `JWT_SECRET_PROD` | secrets de signature des sessions (aléatoires) |
 | `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD` | mots de passe PostgreSQL (lettres, chiffres, `-` ou `_`) |
 
-Pour les renseigner depuis PowerShell (la valeur est demandée sans s'afficher) :
+La pipeline travaille en `BatchMode` : personne ne peut taper de phrase de passe, la clé n'en a donc pas
+(guide, étape 3). Si la clé en a une, la retirer puis renvoyer le secret, depuis PowerShell :
 
 ```powershell
+ssh-keygen -p -f $HOME\.ssh\id_ed25519
 Get-Content -Raw $HOME\.ssh\id_ed25519 | gh secret set SSH_PRIVATE_KEY --repo marcelalle-dev/taskd
-gh secret set SSH_PASSPHRASE --repo marcelalle-dev/taskd
+ssh -o BatchMode=yes -i $HOME\.ssh\id_ed25519 ubuntu@45.93.21.59 "whoami"
 ```
 
+La dernière commande doit afficher `ubuntu`.
+
 Après un changement de secret, relancer le dernier run : onglet **Actions**, **Re-run all jobs**.
+
+### Écarts assumés par rapport au guide
+
+- **Ports 3028 à 3031** : attribués à groupe-6 par le registre commun, hors de la plage 3000-3015 du guide ;
+  la vérification des ports de `deploy/deploy.sh` accepte donc 3000 à 3099.
+- **Un seul dépôt** (`frontend/` et `backend/`) : un job `check` et un job `deploy` par composant (guide, chap. 17).
+- **Migrations** : appliquées par l'API à son démarrage (`MIGRATE_CMD` vide) ; un échec rend le conteneur
+  `unhealthy` et déclenche le retour à l'image précédente.
+- **Protection de `main`** : les rulesets d'un dépôt privé demandent GitHub Pro (ou Team) ; à activer dès que possible
+  (PR obligatoire, seul `check` requis, 0 approbation).

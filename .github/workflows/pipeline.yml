@@ -1,17 +1,17 @@
 name: Pipeline
 
 # Dépôt unique : le site (frontend/) et l'API (backend/) passent chacun par check puis deploy.
-# Pull request vers dev ou main : check seulement, rien n'est déployé.
-# Push sur dev : check puis déploiement dev (site 3028, API 3029).
-# Push sur main (fusion de la pull request dev -> main) : check puis déploiement prod (site 3030, API 3031).
+# Pull request vers develop ou main : check seulement, rien n'est déployé.
+# Push sur develop : check puis déploiement dev (site 3028, API 3029).
+# Push sur main (fusion de la pull request develop -> main) : check puis déploiement prod (site 3030, API 3031).
 on:
   pull_request:
     branches:
-      - dev
+      - develop
       - main
   push:
     branches:
-      - dev
+      - develop
       - main
 
 permissions:
@@ -130,7 +130,6 @@ jobs:
       - name: Prepare SSH access and secrets
         env:
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
-          SSH_PASSPHRASE: ${{ secrets.SSH_PASSPHRASE }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           DB_PASSWORD_DEV: ${{ secrets.DB_PASSWORD_DEV }}
@@ -162,12 +161,6 @@ jobs:
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_deploy
           chmod 600 ~/.ssh/id_deploy
-          # Clé protégée par une phrase de passe (secret SSH_PASSPHRASE) : on la retire
-          # uniquement sur cette copie, qui disparaît avec la machine GitHub en fin de job.
-          if [[ -n "$SSH_PASSPHRASE" ]]; then
-            ssh-keygen -q -p -P "$SSH_PASSPHRASE" -N "" -f ~/.ssh/id_deploy > /dev/null 2>&1 \
-              || { echo "::error::SSH_PASSPHRASE ne déverrouille pas la clé SSH_PRIVATE_KEY"; exit 1; }
-          fi
           {
             echo "Host target"
             echo "  HostName $SSH_HOST"
