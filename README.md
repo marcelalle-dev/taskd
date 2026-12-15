@@ -76,20 +76,26 @@ séparément (matrice) :
 
 Les ports et le nom du groupe (`groupe-6`) sont dans `frontend/deploy/deploy.env` et `backend/deploy/deploy.env`.
 
-Secrets GitHub du dépôt (tous créés) : `SSH_HOST` (45.93.21.59), `SSH_USER` (ubuntu), `SSH_PRIVATE_KEY`
-(clé dédiée au déploiement, **sans** phrase de passe), `JWT_SECRET_DEV`, `JWT_SECRET_PROD`, `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD`.
+Accès au serveur : compte `ubuntu` sur 45.93.21.59 (partagé entre les groupes, géré par le prof), avec la clé
+du groupe approuvée par le prof. Docker et Docker Compose y sont déjà installés ; le pipeline crée lui-même
+`~/groupe-6/frontend/<env>` et `~/groupe-6/backend/<env>`.
 
-### Préparer le serveur (une seule fois)
+Secrets GitHub du dépôt :
 
-L'administrateur, connecté en `ubuntu` sur 45.93.21.59, lance [`scripts/server-setup.sh`](scripts/server-setup.sh) :
+| Secret | Contenu |
+| --- | --- |
+| `SSH_HOST` | `45.93.21.59` |
+| `SSH_USER` | `ubuntu` |
+| `SSH_PRIVATE_KEY` | la clé privée approuvée par le prof (fichier entier) |
+| `SSH_PASSPHRASE` | sa phrase de passe, si elle en a une (le pipeline la retire sur sa copie temporaire) |
+| `JWT_SECRET_DEV`, `JWT_SECRET_PROD` | secrets de signature des sessions (aléatoires) |
+| `DB_PASSWORD_DEV`, `DB_PASSWORD_PROD` | mots de passe PostgreSQL (lettres, chiffres, `-` ou `_`) |
 
-```bash
-bash server-setup.sh
+Pour les renseigner depuis PowerShell (la valeur est demandée sans s'afficher) :
+
+```powershell
+Get-Content -Raw $HOME\.ssh\id_ed25519 | gh secret set SSH_PRIVATE_KEY --repo marcelalle-dev/taskd
+gh secret set SSH_PASSPHRASE --repo marcelalle-dev/taskd
 ```
 
-Le script autorise la clé de déploiement (et la clé du poste développeur), installe Docker et Docker Compose
-si besoin, ajoute `ubuntu` au groupe `docker`, ouvre les ports 3028 à 3031 dans `ufw` s'il est actif et crée
-`~/groupe-6/{frontend,backend}`. Il ne contient que des clés publiques et peut être relancé sans risque.
-
-Il reste à ouvrir les ports 3028 à 3031 (TCP) dans le pare-feu de l'hébergeur, puis à relancer le pipeline :
-onglet **Actions** du dépôt, dernier run de `dev`, **Re-run all jobs**.
+Après un changement de secret, relancer le dernier run : onglet **Actions**, **Re-run all jobs**.
