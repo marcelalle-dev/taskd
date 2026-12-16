@@ -60,7 +60,7 @@ export function SiteFooter() {
       </div>
 
       <div className="container">
-        <p className={styles.copyright}>Student, Copyright 2022 - Tout droits réservés</p>
+        <p className={styles.copyright}>© 2026 TaskD. Tous droits réservés.</p>
       </div>
     </footer>
   );
