@@ -13,7 +13,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   private pool: Pool;
 
   constructor(private configService: ConfigService) {
-    this.pool = new Pool({
+    // En déploiement, le pipeline fournit DATABASE_URL ; en local, les variables DB_*.
+    const url = this.configService.get<string>('DATABASE_URL');
+    this.pool = url ? new Pool({ connectionString: url }) : new Pool({
       host: this.configService.get<string>('DB_HOST'),
       port: this.configService.get<number>('DB_PORT'),
       user: this.configService.get<string>('DB_USERNAME'),

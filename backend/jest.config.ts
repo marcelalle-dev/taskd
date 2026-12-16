@@ -18,12 +18,24 @@ const config: Config = {
     '^.+\\.(t|j)s$': 'ts-jest',
   },
   moduleNameMapper: pathsToModuleNameMapper(paths, { prefix: '<rootDir>/' }),
+  // Base jetable (TEST_DATABASE_URL), secret JWT de test, dossier d'envoi temporaire.
+  setupFiles: ['<rootDir>/test/support/env.ts'],
+  // Les tests d'API partagent une seule base : un fichier à la fois.
+  maxWorkers: 1,
+  testTimeout: 30000,
+  // Les journaux de migration et de connexion masqueraient les résultats.
+  silent: true,
   collectCoverageFrom: [
     'src/**/*.(t|j)s',
-    'libs/**/*.(t|j)s',
-    'apps/**/*.(t|j)s',
+    // Seule exclusion : le démarrage du serveur (listen). Ses réglages sont dans
+    // app.setup.ts, couvert par les tests d'API qui l'utilisent.
+    '!src/main.ts',
   ],
   coverageDirectory: './coverage',
+  // Seuils du kit TaskD : ne jamais les baisser, ajouter des tests.
+  coverageThreshold: {
+    global: { lines: 80, branches: 75, functions: 80 },
+  },
   testEnvironment: 'node',
 };
 

@@ -11,9 +11,9 @@ qui fait foi pour les routes, les champs, les rôles et les codes d'erreur.
 Prérequis : Node.js 20+ et l'API démarrée (dossier [`../backend`](../backend/), port 8080).
 
 ```bash
-npm install
+pnpm install
 cp .env.example .env.local   # puis vérifier TASKD_API_ORIGIN
-npm run dev
+pnpm dev
 ```
 
 Puis ouvrir http://localhost:3000.
@@ -30,7 +30,7 @@ Puis ouvrir http://localhost:3000.
 - Au chargement, `GET /me` indique qui est connecté (401 = visiteur).
 - Les erreurs de l'API (`{ error: { code, details } }`) sont traduites en français dans
   `src/lib/errors.ts`. L'API ne renvoie jamais de phrase.
-- `TASKD_API_ORIGIN` est lue au démarrage de `npm run dev` et **au moment de `npm run build`**
+- `TASKD_API_ORIGIN` est lue au démarrage de `pnpm dev` et **au moment de `pnpm build`**
   pour la production (les rewrites sont figés dans le build).
 - Variante sans proxy : `NEXT_PUBLIC_API_BASE_URL=http://localhost:8080/api/v1`. La passerelle
   doit alors autoriser CORS avec credentials pour `http://localhost:3000`.
@@ -74,6 +74,8 @@ src/
 
 ## Commandes utiles
 
-- `npm run dev` : serveur de développement
-- `npm run build` : vérifie (TypeScript) et compile pour la production
-- `npm run lint` : signale les erreurs courantes dans le code
+- `pnpm dev` : serveur de développement
+- `pnpm build` : vérifie (TypeScript) et compile pour la production
+- `pnpm lint` : signale les erreurs courantes dans le code
+- `pnpm typecheck` : vérifie les types sans compiler
+- `pnpm test` / `pnpm test:coverage` : tests unitaires (voir le README à la racine, section Tests)

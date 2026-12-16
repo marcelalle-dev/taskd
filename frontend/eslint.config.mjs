@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Rapport de couverture généré par les tests.
+    "coverage/**",
   ]),
 ]);
 
